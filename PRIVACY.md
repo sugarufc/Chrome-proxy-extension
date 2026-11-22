@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** November 19, 2026
+**Last updated:** November 22, 2026
 
 **Extension name:** Proxy Switcher
 
@@ -105,5 +105,5 @@ The same policy is published at https://sugarufc.github.io/Chrome-proxy-extensio
 
 ## Contact
 
-**Support contact:** asiatabd03@gmail.com  
+**Support contact:** aslan5775@gmail.com  
 **Repository:** https://github.com/sugarufc/Chrome-proxy-extension

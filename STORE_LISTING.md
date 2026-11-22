@@ -109,7 +109,7 @@ Publish `PRIVACY.md` at a public URL and link it in the store listing before sub
 
 Before publishing, you may replace this with a dedicated support inbox or privacy-policy domain.
 
-- Support email: asiatabd03@gmail.com
+- Support email: aslan5775@gmail.com
 - Privacy policy URL: https://github.com/sugarufc/Chrome-proxy-extension/blob/main/PRIVACY.md
 - Repository: https://github.com/sugarufc/Chrome-proxy-extension
 
