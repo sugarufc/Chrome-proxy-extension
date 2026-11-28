@@ -100,7 +100,14 @@ test("host:port:user:pass keeps any character in the password, including @ and /
   assert.equal(parsed.password, "p@ss/w:rd#1");
   assert.equal(parsed.host, "203.0.113.10");
   assert.equal(parsed.port, 8080);
+  assert.equal(parseProxyInput("1.2.3.4:8080:user:p@ss:123").password, "p@ss:123");
+  assert.equal(parseProxyInput("1.2.3.4:8080:u:x@y.z:1").password, "x@y.z:1");
+  assert.equal(parseProxyInput("1.2.3.4:8080:me@company.com:secret").username, "me@company.com");
   assert.throws(() => parseProxyInput("user:p:w@proxy.example.com:8080"), /URL-encode/);
+  assert.throws(() => parseProxyInput("user:1234:pass@proxy.example.com:8080"), /URL-encode/);
+  assert.throws(() => parseProxyInput("user:1234:pass@[2001:db8::1]:8080"), /URL-encode/);
+  assert.throws(() => parseProxyInput("http://example.com:8080/@foo"), /must not include path/);
+  assert.throws(() => parseProxyInput("foo-bar://host:8080"), /Unsupported proxy scheme/);
 });
 
 test("IPv6 proxies work in brackets; host:port:user:pass cannot carry them", () => {

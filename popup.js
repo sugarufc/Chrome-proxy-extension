@@ -16,7 +16,11 @@
         if (chrome.runtime.lastError) {
           reject(new Error(chrome.runtime.lastError.message));
         } else if (!response || !response.ok) {
-          reject(new Error((response && response.error) || "Something went wrong."));
+          const error = new Error((response && response.error) || "Something went wrong.");
+          if (response && response.status) {
+            error.status = response.status;
+          }
+          reject(error);
         } else {
           resolve(response.status);
         }
@@ -29,35 +33,50 @@
     $("errorMessage").hidden = !message;
   }
 
-  function render(status) {
+  function syncControls() {
+    toggle.disabled = busy || !accepted;
+    $("acceptButton").disabled = busy || !$("disclaimerCheckbox").checked;
+    forgetButton.disabled = busy;
+  }
+
+  function render(status, { syncInput = false } = {}) {
     accepted = status.accepted;
     $("disclaimerSection").hidden = accepted;
     $("mainSection").hidden = !accepted;
-    toggle.disabled = busy || !accepted;
+    syncControls();
     toggle.checked = status.active;
 
     $("statusDot").className = `dot ${status.active ? "dot-on" : status.error ? "dot-error" : ""}`;
-    $("statusText").textContent = status.active ? `Connected · ${status.label}` : "Off";
+    const label = status.active ? `On · ${status.label}` : "Off";
+    $("statusText").textContent = label;
+    $("statusText").title = status.active ? status.label : "";
     showError(status.active ? "" : status.error);
 
-    // Never overwrite what the user is typing; fill the field on open and after a connect.
-    if (!input.value || status.active) {
+    // Never overwrite what the user is typing; fill the field on open and after a successful connect.
+    if (!input.value || syncInput) {
       input.value = status.input;
     }
   }
 
   async function run(command, payload) {
+    if (busy) {
+      return;
+    }
     busy = true;
-    toggle.disabled = true;
+    syncControls();
     try {
-      render(await send(command, payload));
+      render(await send(command, payload), { syncInput: command === "connect" });
     } catch (error) {
-      toggle.checked = false;
+      if (error.status) {
+        render(error.status);
+      } else {
+        toggle.checked = false;
+      }
       showError(error.message);
     } finally {
       busy = false;
       // The switch stays locked until the disclaimer is accepted (also right after "Forget").
-      toggle.disabled = !accepted;
+      syncControls();
     }
   }
 
@@ -69,9 +88,7 @@
 
   $("versionLabel").textContent = `Version ${chrome.runtime.getManifest().version}`;
 
-  $("disclaimerCheckbox").addEventListener("change", (event) => {
-    $("acceptButton").disabled = !event.target.checked;
-  });
+  $("disclaimerCheckbox").addEventListener("change", syncControls);
   $("acceptButton").addEventListener("click", () => run("acceptDisclaimer"));
 
   function applyToggle() {
@@ -90,6 +107,9 @@
   });
 
   forgetButton.addEventListener("click", async () => {
+    if (busy) {
+      return;
+    }
     if (!confirmTimer) {
       forgetButton.textContent = "Click again to confirm";
       confirmTimer = setTimeout(resetForget, CONFIRM_TIMEOUT_MS);
@@ -100,11 +120,14 @@
     input.value = "";
     await run("forget");
     $("disclaimerCheckbox").checked = false;
-    $("acceptButton").disabled = true;
+    syncControls();
   });
 
   // The background can turn the proxy off by itself (for example after a rejected login).
-  chrome.storage.onChanged.addListener((changes) => {
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName && areaName !== "local") {
+      return;
+    }
     if (!busy && (changes.active || changes.lastError)) {
       send("getStatus").then(render, () => {});
     }

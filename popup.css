@@ -59,14 +59,15 @@
 
 html {
   margin: 0;
-  overflow: hidden;
 }
 
 body {
   width: 380px;
   min-width: 380px;
+  max-height: 600px;
   margin: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: var(--bg);
 }
 
@@ -145,7 +146,7 @@ h2 {
 }
 
 .switch input:disabled {
-  cursor: wait;
+  cursor: not-allowed;
 }
 
 .switch-track {
@@ -220,9 +221,18 @@ h2 {
   background: var(--red);
 }
 
+#statusText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .disclaimer,
 .form {
   display: grid;
+  /* minmax(0, ...) keeps a long proxy host from widening the column, so the status line can truncate. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -292,7 +302,7 @@ input:focus {
 }
 
 .error-message {
-  margin: -4px 0 0;
+  margin: 0 0 10px;
   color: var(--error);
   font-size: 12px;
   letter-spacing: 0;
@@ -320,6 +330,11 @@ input:focus {
 
 .link-button:hover:not(:disabled) {
   text-decoration: underline;
+}
+
+.link-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .version-label {
@@ -354,7 +369,7 @@ input:focus {
 }
 
 .button:disabled {
-  cursor: wait;
+  cursor: not-allowed;
   opacity: 0.7;
 }
 

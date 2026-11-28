@@ -40,32 +40,35 @@ const authAttempts = new Map();
 let queue = Promise.resolve();
 
 // A Chrome API that never answers must not block every later command.
-function withTimeout(promise) {
+function withTimeout(promise, ms = TASK_TIMEOUT_MS) {
   let timer;
   const timeout = new Promise((_resolve, reject) => {
-    timer = setTimeout(() => reject(new Error(TASK_TIMEOUT_MESSAGE)), TASK_TIMEOUT_MS);
+    timer = setTimeout(() => reject(new Error(TASK_TIMEOUT_MESSAGE)), ms);
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
 // State-changing work runs one at a time, so a quick toggle can never interleave.
+// The outer timeout is a safety net longer than individual Chrome API timeouts so rollbacks can finish.
 function exclusive(task) {
-  const result = queue.then(() => withTimeout(task()));
+  const result = queue.then(() => withTimeout(task(), TASK_TIMEOUT_MS * 3));
   queue = result.catch(() => {});
   return result;
 }
 
 function proxySettings(method, details) {
-  return new Promise((resolve, reject) => {
-    chrome.proxy.settings[method](details, (result) => {
-      const error = chrome.runtime.lastError;
-      if (error) {
-        reject(new Error(error.message));
-        return;
-      }
-      resolve(result);
-    });
-  });
+  return withTimeout(
+    new Promise((resolve, reject) => {
+      chrome.proxy.settings[method](details, (result) => {
+        const error = chrome.runtime.lastError;
+        if (error) {
+          reject(new Error(error.message));
+          return;
+        }
+        resolve(result);
+      });
+    }),
+  );
 }
 
 // "!" on the icon means the proxy is off because of an error; the popup shows the reason.
@@ -102,12 +105,14 @@ async function clearProxy() {
 }
 
 async function turnOff(error = "") {
+  authAttempts.clear();
   await clearProxy();
   await chrome.storage.local.set({ active: false, lastError: error });
   setIcon(false, error);
 }
 
 async function connectProxy(proxy) {
+  authAttempts.clear();
   await chrome.storage.local.set({ proxy, active: true, lastError: "" });
   try {
     await applyProxy(proxy);
@@ -164,7 +169,11 @@ async function migrateOldData() {
   const password = ((old.profilePasswords || {})[profileId] || old.savedPassword || "").toString();
   const proxy = old.proxy ? null : importOldProxy(profile, password);
 
-  await chrome.storage.local.set(proxy ? { proxy } : { active: false });
+  if (proxy) {
+    await chrome.storage.local.set({ proxy });
+  } else if (!old.proxy) {
+    await chrome.storage.local.set({ active: false });
+  }
   await chrome.storage.local.remove(OLD_KEYS);
   if (chrome.storage.session) {
     await chrome.storage.session.clear();
@@ -193,12 +202,16 @@ async function restore() {
 }
 
 async function toggleFromShortcut() {
-  const { active, proxy } = await chrome.storage.local.get(["active", "proxy"]);
+  const { disclaimerAccepted, active, proxy } = await chrome.storage.local.get([
+    "disclaimerAccepted",
+    "active",
+    "proxy",
+  ]);
   if (active) {
     await turnOff();
     return;
   }
-  if (!proxy) {
+  if (!disclaimerAccepted || !proxy) {
     return;
   }
 
@@ -247,7 +260,13 @@ async function respondToAuth(details) {
 const COMMANDS = {
   getStatus: async () => {},
   acceptDisclaimer: () => chrome.storage.local.set({ disclaimerAccepted: true }),
-  connect: (message) => connectProxy(parseProxyInput(message.input)),
+  connect: async (message) => {
+    const { disclaimerAccepted } = await chrome.storage.local.get("disclaimerAccepted");
+    if (!disclaimerAccepted) {
+      throw new Error("Accept the disclaimer first.");
+    }
+    await connectProxy(parseProxyInput(message.input));
+  },
   disconnect: () => turnOff(),
   forget: async () => {
     await clearProxy();
@@ -264,10 +283,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
 
   exclusive(async () => {
-    await command(message);
-    return getStatus();
+    try {
+      await command(message);
+      return { ok: true, status: await getStatus() };
+    } catch (error) {
+      const status = await getStatus().catch(() => null);
+      return { ok: false, error: error.message || "Something went wrong.", ...(status ? { status } : {}) };
+    }
   }).then(
-    (status) => sendResponse({ ok: true, status }),
+    (response) => sendResponse(response),
     (error) => sendResponse({ ok: false, error: error.message || "Something went wrong." }),
   );
   return true;
@@ -276,7 +300,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 chrome.webRequest.onAuthRequired.addListener(
   (details, callback) => {
     respondToAuth(details)
-      .catch(() => ({ cancel: true }))
+      .catch(() => ({}))
       .then(callback);
   },
   { urls: ["<all_urls>"] },

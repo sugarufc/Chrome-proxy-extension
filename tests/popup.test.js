@@ -58,7 +58,7 @@ test("the switch connects the pasted proxy, shows it, and turns it off again", a
   await settle();
 
   assert.equal(chrome.storage.local.data.active, true);
-  assert.equal($("statusText").textContent, "Connected · http://proxy.example.com:8080");
+  assert.equal($("statusText").textContent, "On · http://proxy.example.com:8080");
   assert.match($("statusDot").className, /dot-on/);
   assert.equal($("proxyInput").value, "http://user:secret@proxy.example.com:8080");
   assert.equal($("proxyToggle").checked, true);
@@ -145,4 +145,48 @@ test("the popup follows the background turning the proxy off, without wiping wha
   assert.match($("statusDot").className, /dot-error/);
   assert.match($("errorMessage").textContent, /authentication failed/);
   assert.equal($("proxyInput").value, "new.example.com:9090");
+});
+
+test("pressing Enter with invalid input while connected keeps the switch on and preserves the draft", async () => {
+  const { chrome, $ } = loadPopup({ local: { disclaimerAccepted: true, active: true, proxy } });
+  await settle();
+
+  $("proxyInput").value = "bad-proxy-without-port";
+  $("proxyInput").dispatch("keydown", { key: "Enter" });
+  await settle();
+
+  assert.equal(chrome.storage.local.data.active, true);
+  assert.equal($("proxyToggle").checked, true);
+  assert.equal($("statusText").textContent, "On · http://proxy.example.com:8080");
+  assert.match($("statusDot").className, /dot-on/);
+  assert.equal($("proxyInput").value, "bad-proxy-without-port");
+  assert.equal($("errorMessage").hidden, false);
+  assert.match($("errorMessage").textContent, /port/);
+});
+
+test("a failed Chrome proxy apply immediately turns the status dot red", async () => {
+  const { $ } = loadPopup({
+    local: { disclaimerAccepted: true },
+    levelOfControl: "controlled_by_other_extensions",
+  });
+  await settle();
+
+  $("proxyInput").value = "proxy.example.com:8080";
+  flip($("proxyToggle"), true);
+  assert.equal($("forgetButton").disabled, true, "secondary buttons lock while busy");
+  await settle();
+
+  assert.equal($("proxyToggle").checked, false);
+  assert.equal($("forgetButton").disabled, false);
+  assert.match($("statusDot").className, /dot-error/);
+  assert.match($("errorMessage").textContent, /Another extension or a policy/);
+});
+
+test("error message sits outside the hidden sections so startup and disclaimer errors stay visible", () => {
+  const html = readFileSync(path.join(__dirname, "..", "popup.html"), "utf8");
+  const errorIndex = html.indexOf('id="errorMessage"');
+  const disclaimerIndex = html.indexOf('id="disclaimerSection"');
+  const mainIndex = html.indexOf('id="mainSection"');
+
+  assert.ok(errorIndex > 0 && errorIndex < disclaimerIndex && errorIndex < mainIndex);
 });

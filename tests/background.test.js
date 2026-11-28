@@ -27,29 +27,48 @@ test("connect parses the pasted proxy, applies it and remembers it", async () =>
 });
 
 test("connect rejects bad input without touching Chrome settings", async () => {
-  const { chrome, send } = loadBackground();
+  const { chrome, send } = loadBackground({ local: { disclaimerAccepted: true } });
 
   for (const input of ["", "socks5://127.0.0.1:1080", "http://user@host:8080", "host"]) {
     const response = await send({ command: "connect", input });
     assert.equal(response.ok, false, input);
+    assert.equal(response.status.active, false);
   }
 
   assert.deepEqual(chrome.calls, []);
   assert.equal(chrome.storage.local.data.active, undefined);
 });
 
+test("connect and the keyboard shortcut refuse to turn on before the disclaimer is accepted", async () => {
+  const { chrome, send } = loadBackground({ local: { proxy } });
+
+  const response = await send({ command: "connect", input: "proxy.example.com:8080" });
+  assert.equal(response.ok, false);
+  assert.match(response.error, /disclaimer/i);
+  assert.equal(response.status.accepted, false);
+
+  await chrome.commands.onCommand.listeners[0].listener("toggle-proxy");
+  assert.deepEqual(chrome.calls, []);
+  assert.equal(chrome.storage.local.data.active, undefined);
+});
+
 test("connect turns everything off and reports the reason when Chrome refuses the settings", async () => {
-  const failing = loadBackground({ setError: "Proxy settings are unavailable." });
+  const failing = loadBackground({ local: { disclaimerAccepted: true }, setError: "Proxy settings are unavailable." });
   const response = await failing.send({ command: "connect", input: "proxy.example.com:8080" });
 
   assert.equal(response.ok, false);
   assert.equal(response.error, "Proxy settings are unavailable.");
+  assert.equal(response.status.active, false);
+  assert.equal(response.status.error, "Proxy settings are unavailable.");
   assert.equal(failing.chrome.storage.local.data.active, false);
   assert.equal(failing.chrome.storage.local.data.lastError, "Proxy settings are unavailable.");
   assert.ok(names(failing.chrome).includes("clear"));
   assert.equal(failing.chrome.action.icons.at(-1), "icons/icon16.png");
 
-  const other = loadBackground({ levelOfControl: "controlled_by_other_extensions" });
+  const other = loadBackground({
+    local: { disclaimerAccepted: true },
+    levelOfControl: "controlled_by_other_extensions",
+  });
   const blocked = await other.send({ command: "connect", input: "proxy.example.com:8080" });
   assert.match(blocked.error, /Another extension or a policy/);
   assert.equal(other.chrome.storage.local.data.active, false);
@@ -102,7 +121,7 @@ test("acceptDisclaimer is remembered", async () => {
 });
 
 test("commands run one at a time", async () => {
-  const { chrome, send } = loadBackground();
+  const { chrome, send } = loadBackground({ local: { disclaimerAccepted: true } });
 
   const responses = await Promise.all([
     send({ command: "connect", input: "a.example.com:1" }),
@@ -119,9 +138,9 @@ test("commands run one at a time", async () => {
   assert.equal(chrome.storage.local.data.active, true);
 });
 
-test("a Chrome API that never answers fails the command after a timeout and frees the queue", async (t) => {
+test("a Chrome API that never answers fails the command after a timeout, rolls back, and frees the queue", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const { send } = loadBackground({ hang: "set" });
+  const { chrome, send } = loadBackground({ local: { disclaimerAccepted: true }, hang: "set" });
 
   const pending = send({ command: "connect", input: "proxy.example.com:8080" });
   await new Promise((resolve) => setImmediate(resolve));
@@ -130,11 +149,15 @@ test("a Chrome API that never answers fails the command after a timeout and free
 
   assert.equal(response.ok, false);
   assert.match(response.error, /did not respond/);
+  assert.equal(response.status.active, false);
+  assert.equal(chrome.storage.local.data.active, false);
+  assert.match(chrome.storage.local.data.lastError, /did not respond/);
+  assert.equal(chrome.action.badge.at(-1), "!");
   assert.equal((await send({ command: "getStatus" })).ok, true);
 });
 
 test("a successful connect or disconnect clears the error flag on the icon", async () => {
-  const { chrome, send } = loadBackground({ local: { proxy, lastError: "Old failure." } });
+  const { chrome, send } = loadBackground({ local: { disclaimerAccepted: true, proxy, lastError: "Old failure." } });
 
   await send({ command: "connect", input: "proxy.example.com:8080" });
   assert.equal(chrome.action.badge.at(-1), "");
@@ -227,8 +250,17 @@ test("browser start re-applies a proxy that was on and clears one that was off",
   assert.equal(off.chrome.action.icons.at(-1), "icons/icon16.png");
 });
 
+test("proxy auth passes through if reading storage throws", async () => {
+  const { chrome, auth } = loadBackground({ local: { active: true, proxy } });
+  chrome.storage.local.get = async () => {
+    throw new Error("Storage unavailable.");
+  };
+
+  assert.deepEqual(plain(await auth({ ...challenge("a"), isProxy: false })), {});
+});
+
 test("keyboard shortcut toggles the saved proxy and flags failures on the icon", async () => {
-  const { chrome } = loadBackground({ local: { proxy } });
+  const { chrome } = loadBackground({ local: { disclaimerAccepted: true, proxy } });
   const [{ listener }] = chrome.commands.onCommand.listeners;
 
   await listener("toggle-proxy");
@@ -238,11 +270,11 @@ test("keyboard shortcut toggles the saved proxy and flags failures on the icon",
   await listener("something-else");
   assert.equal(chrome.storage.local.data.active, false);
 
-  const empty = loadBackground();
+  const empty = loadBackground({ local: { disclaimerAccepted: true } });
   await empty.chrome.commands.onCommand.listeners[0].listener("toggle-proxy");
   assert.deepEqual(empty.chrome.calls, []);
 
-  const broken = loadBackground({ local: { proxy }, setError: "Not allowed." });
+  const broken = loadBackground({ local: { disclaimerAccepted: true, proxy }, setError: "Not allowed." });
   await broken.chrome.commands.onCommand.listeners[0].listener("toggle-proxy");
   assert.equal(broken.chrome.action.badge.at(-1), "!");
   assert.equal(broken.chrome.action.title.at(-1), "Not allowed.");
@@ -312,4 +344,14 @@ test("update drops old proxies it cannot carry over and turns them off", async (
     assert.equal(chrome.storage.local.data.active, false);
     assert.deepEqual(names(chrome), ["clear"]);
   }
+});
+
+test("update preserves an already-migrated active proxy even if old keys remain", async () => {
+  const { chrome } = loadBackground({ local: { disclaimerAccepted: true, active: true, proxy, schemaVersion: 1 } });
+
+  await chrome.runtime.onInstalled.listeners[0].listener();
+
+  assert.equal(chrome.storage.local.data.active, true);
+  assert.deepEqual(plain(chrome.storage.local.data.proxy), proxy);
+  assert.equal(chrome.storage.local.data.schemaVersion, undefined);
 });

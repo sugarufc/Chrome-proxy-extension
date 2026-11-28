@@ -4,10 +4,11 @@
   // Local addresses always connect directly so local servers and forwarders keep working.
   const BYPASS_LIST = Object.freeze(["localhost", "127.0.0.1", "<local>"]);
   const SCHEMES = new Set(["http", "https"]);
+  const SCHEME_PREFIX = /^([a-z][a-z0-9+.-]*):\/\//i;
   const UNSUPPORTED_SCHEME = "Unsupported proxy scheme. This extension supports only HTTP and HTTPS.";
 
   function authorityOf(raw) {
-    return raw.replace(/^[a-z0-9]+:\/\//i, "").split(/[/?#]/, 1)[0];
+    return raw.replace(SCHEME_PREFIX, "").split(/[/?#]/, 1)[0];
   }
 
   // Credentials must be URL-encoded so that @ and : in a password cannot be misread.
@@ -36,12 +37,12 @@
   }
 
   function parseProxyUrl(raw) {
-    const scheme = (raw.match(/^([a-z0-9]+):\/\//i) || [])[1];
+    const scheme = (raw.match(SCHEME_PREFIX) || [])[1];
     if (!scheme || !SCHEMES.has(scheme.toLowerCase())) {
       throw new Error(UNSUPPORTED_SCHEME);
     }
 
-    if (raw.includes("@")) {
+    if (authorityOf(raw).includes("@")) {
       assertEncodedCredentials(raw);
     }
 
@@ -84,13 +85,19 @@
       throw new Error("Paste a proxy address first.");
     }
 
-    if (/^[a-z0-9]+:\/\//i.test(raw)) {
+    if (SCHEME_PREFIX.test(raw)) {
       return parseProxyUrl(raw);
     }
 
     // Common seller format: host:port:user:pass (the password may contain colons).
+    // Skip when the third segment carries @ and the string ends with @host:port,
+    // so user:1234:pass@host:8080 is not misread as host:port:user:pass.
     const parts = raw.split(":");
-    if (parts.length >= 4 && /^\d+$/.test(parts[1])) {
+    if (
+      parts.length >= 4 &&
+      /^\d+$/.test(parts[1]) &&
+      !(parts[2].includes("@") && /@(?:\[[^\]]+\]|[^@/:]+):\d+$/.test(raw))
+    ) {
       const [host, port, username, ...password] = parts;
       const credentials = `${encodeURIComponent(username)}:${encodeURIComponent(password.join(":"))}`;
       return parseProxyUrl(`http://${credentials}@${host}:${port}`);
