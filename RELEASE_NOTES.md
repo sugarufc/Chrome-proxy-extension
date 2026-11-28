@@ -1,8 +1,22 @@
 # Release Notes
 
-## 4.1.1
+## 4.1.2
 
 **Release date:** not released yet
+
+- **Fixed:** pressing Enter on an invalid proxy while already connected no longer snaps the switch to off or hides the
+  active state; the draft stays in the field so you can fix it.
+- **Fixed:** a Chrome proxy API timeout now cleanly rolls back the saved active state and flags the toolbar icon.
+- **Fixed:** startup and disclaimer errors are now visible instead of being hidden inside the main section, and a failed
+  proxy apply immediately turns the status dot red.
+- **Fixed:** `user:1234:pass@host:port` is no longer misread as `host:port:user:pass`, while seller passwords containing
+  `@` and `:` keep working.
+- **Fixed:** connecting (including via `Alt+Shift+P`) now requires accepting the disclaimer on the background side too,
+  and an unexpected storage error during auth no longer cancels website logins.
+- **Clearer:** the active status line now reads `On · ...` instead of `Connected · ...`, long proxy hosts truncate with
+  an ellipsis instead of clipping, disabled buttons use a not-allowed cursor, and the popup scrolls if needed.
+
+## 4.1.1
 
 - The popup footer links to the developer's website.
 

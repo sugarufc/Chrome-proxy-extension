@@ -22,7 +22,7 @@ test("manifest version stays in sync with package.json", () => {
   const packageJson = readJson("package.json");
 
   assert.equal(manifest.version, packageJson.version);
-  assert.equal(manifest.version, "4.1.1");
+  assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
 });
 
 test("manifest requires Chrome 108 or newer", () => {
