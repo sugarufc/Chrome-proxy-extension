@@ -6,8 +6,13 @@
   const toggle = $("proxyToggle");
   const input = $("proxyInput");
   const forgetButton = $("forgetButton");
+  const clearButton = $("clearButton");
+  const switchButton = $("switchButton");
   let busy = false;
   let accepted = false;
+  let initialized = false;
+  let activeState = false;
+  let savedInput = "";
   let confirmTimer = null;
 
   function send(command, payload = {}) {
@@ -33,29 +38,67 @@
     $("errorMessage").hidden = !message;
   }
 
+  function normalizedDraft(text) {
+    const trimmed = String(text || "").trim();
+    if (!trimmed) {
+      return "";
+    }
+    try {
+      return ProxyShared.formatProxyString(ProxyShared.parseProxyInput(trimmed));
+    } catch (_error) {
+      return trimmed;
+    }
+  }
+
+  function syncInputActions() {
+    const hasText = Boolean(input.value);
+    clearButton.hidden = !hasText || busy;
+    input.className = hasText && !busy ? "has-clear" : "";
+
+    const draft = normalizedDraft(input.value);
+    switchButton.hidden = !accepted || !activeState || !draft || draft === savedInput;
+    switchButton.disabled = busy;
+  }
+
   function syncControls() {
+    $("switchLabel").hidden = !accepted;
     toggle.disabled = busy || !accepted;
     $("acceptButton").disabled = busy || !$("disclaimerCheckbox").checked;
     forgetButton.disabled = busy;
+    syncInputActions();
   }
 
   function render(status, { syncInput = false } = {}) {
     accepted = status.accepted;
+    activeState = status.active;
+    savedInput = status.input || "";
+
     $("disclaimerSection").hidden = accepted;
     $("mainSection").hidden = !accepted;
-    syncControls();
     toggle.checked = status.active;
 
+    $("statusCard").className = `status-line${status.active ? " status-on" : status.error ? " status-error" : ""}`;
     $("statusDot").className = `dot ${status.active ? "dot-on" : status.error ? "dot-error" : ""}`;
     const label = status.active ? `On · ${status.label}` : "Off";
     $("statusText").textContent = label;
     $("statusText").title = status.active ? status.label : "";
     showError(status.active ? "" : status.error);
 
-    // Never overwrite what the user is typing; fill the field on open and after a successful connect.
-    if (!input.value || syncInput) {
-      input.value = status.input;
+    $("incognitoNotice").hidden = !status.incognitoNotice;
+    if (status.shortcut) {
+      $("shortcutHint").textContent = status.shortcut;
+      $("shortcutHint").title = "Keyboard shortcut (change at chrome://extensions/shortcuts)";
+      $("shortcutHint").hidden = false;
+    } else {
+      $("shortcutHint").hidden = true;
     }
+
+    // Never overwrite what the user is typing; fill the field on open and after a successful connect.
+    if (!initialized || syncInput) {
+      input.value = status.input;
+      initialized = true;
+    }
+    syncControls();
   }
 
   async function run(command, payload) {
@@ -70,12 +113,12 @@
       if (error.status) {
         render(error.status);
       } else {
-        toggle.checked = false;
+        toggle.checked = activeState;
       }
       showError(error.message);
     } finally {
       busy = false;
-      // The switch stays locked until the disclaimer is accepted (also right after "Forget").
+      // The switch stays locked until the disclaimer is accepted.
       syncControls();
     }
   }
@@ -84,6 +127,7 @@
     clearTimeout(confirmTimer);
     confirmTimer = null;
     forgetButton.textContent = "Forget saved data";
+    forgetButton.className = "link-button";
   }
 
   $("versionLabel").textContent = `Version ${chrome.runtime.getManifest().version}`;
@@ -97,7 +141,10 @@
   }
 
   toggle.addEventListener("change", applyToggle);
-  input.addEventListener("input", () => showError(""));
+  input.addEventListener("input", () => {
+    showError("");
+    syncInputActions();
+  });
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !toggle.disabled) {
       event.preventDefault();
@@ -106,12 +153,31 @@
     }
   });
 
+  clearButton.addEventListener("click", () => {
+    if (busy) {
+      return;
+    }
+    input.value = "";
+    showError("");
+    syncInputActions();
+    input.focus();
+  });
+
+  switchButton.addEventListener("click", () => {
+    if (busy) {
+      return;
+    }
+    showError("");
+    run("connect", { input: input.value });
+  });
+
   forgetButton.addEventListener("click", async () => {
     if (busy) {
       return;
     }
     if (!confirmTimer) {
       forgetButton.textContent = "Click again to confirm";
+      forgetButton.className = "link-button link-danger";
       confirmTimer = setTimeout(resetForget, CONFIRM_TIMEOUT_MS);
       return;
     }
@@ -119,7 +185,6 @@
     resetForget();
     input.value = "";
     await run("forget");
-    $("disclaimerCheckbox").checked = false;
     syncControls();
   });
 

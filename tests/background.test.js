@@ -24,6 +24,7 @@ test("connect parses the pasted proxy, applies it and remembers it", async () =>
   });
   assert.equal(chrome.calls[0].details.scope, "regular");
   assert.equal(chrome.action.icons.at(-1), "icons/icon16-on.png");
+  assert.equal(chrome.action.title.at(-1), "Proxy Switcher · On (http://proxy.example.com:8080)");
 });
 
 test("connect rejects bad input without touching Chrome settings", async () => {
@@ -50,6 +51,7 @@ test("connect and the keyboard shortcut refuse to turn on before the disclaimer 
   await chrome.commands.onCommand.listeners[0].listener("toggle-proxy");
   assert.deepEqual(chrome.calls, []);
   assert.equal(chrome.storage.local.data.active, undefined);
+  assert.equal(chrome.action.popupOpened, 1);
 });
 
 test("connect turns everything off and reports the reason when Chrome refuses the settings", async () => {
@@ -63,7 +65,7 @@ test("connect turns everything off and reports the reason when Chrome refuses th
   assert.equal(failing.chrome.storage.local.data.active, false);
   assert.equal(failing.chrome.storage.local.data.lastError, "Proxy settings are unavailable.");
   assert.ok(names(failing.chrome).includes("clear"));
-  assert.equal(failing.chrome.action.icons.at(-1), "icons/icon16.png");
+  assert.equal(failing.chrome.action.icons.at(-1), "icons/icon16-off.png");
 
   const other = loadBackground({
     local: { disclaimerAccepted: true },
@@ -82,21 +84,47 @@ test("disconnect clears the proxy but keeps it saved for the next time", async (
   assert.equal(response.status.active, false);
   assert.equal(response.status.input, "http://user:secret@proxy.example.com:8080");
   assert.deepEqual(names(chrome), ["clear"]);
-  assert.equal(chrome.action.icons.at(-1), "icons/icon16.png");
+  assert.equal(chrome.action.icons.at(-1), "icons/icon16-off.png");
 });
 
-test("forget removes the proxy, the password and the accepted disclaimer", async () => {
+test("forget removes the saved proxy and credentials while keeping disclaimerAccepted", async () => {
   const { chrome, send } = loadBackground({ local: { disclaimerAccepted: true, active: true, proxy } });
 
   const response = await send({ command: "forget" });
 
-  assert.deepEqual(plain(chrome.storage.local.data), {});
-  assert.equal(response.status.accepted, false);
+  assert.deepEqual(plain(chrome.storage.local.data), { disclaimerAccepted: true });
+  assert.equal(response.status.accepted, true);
+  assert.equal(response.status.active, false);
   assert.equal(response.status.input, "");
   assert.ok(names(chrome).includes("clear"));
 });
 
-test("status shows the saved proxy string and a stored error while off", async () => {
+test("authenticated proxy uses regular_only when Incognito access is disabled and cleans up on switch or disconnect", async () => {
+  const { chrome, send } = loadBackground({ local: { disclaimerAccepted: true }, incognitoAllowed: false });
+
+  const authed = await send({ command: "connect", input: "http://user:secret@proxy.example.com:8080" });
+  assert.equal(authed.ok, true);
+  assert.equal(authed.status.incognitoNotice, true);
+  assert.equal(chrome.calls.find((c) => c.name === "set").details.scope, "regular_only");
+  assert.equal(chrome.storage.local.data.regularOnly, true);
+
+  // Switching to an unauthenticated proxy cleans up regular_only and restores regular scope.
+  const open = await send({ command: "connect", input: "proxy.example.com:8080" });
+  assert.equal(open.status.incognitoNotice, false);
+  assert.equal(chrome.storage.local.data.regularOnly, undefined);
+  assert.equal(chrome.calls.at(-2).details.scope, "regular");
+
+  // Switching back to authed uses regular_only again, and disconnect clears both scopes.
+  await send({ command: "connect", input: "http://user:secret@proxy.example.com:8080" });
+  await send({ command: "disconnect" });
+  assert.equal(chrome.storage.local.data.regularOnly, undefined);
+  assert.deepEqual(
+    chrome.calls.slice(-2).map((c) => `${c.name}:${c.details.scope}`),
+    ["clear:regular", "clear:regular_only"],
+  );
+});
+
+test("status shows the saved proxy string, shortcut, and stored error while off", async () => {
   const { send } = loadBackground({ local: { disclaimerAccepted: true, proxy, lastError: "Something failed." } });
 
   const { status } = await send({ command: "getStatus" });
@@ -107,6 +135,8 @@ test("status shows the saved proxy string and a stored error while off", async (
     label: "http://proxy.example.com:8080",
     input: "http://user:secret@proxy.example.com:8080",
     error: "Something failed.",
+    incognitoNotice: false,
+    shortcut: "Alt+Shift+P",
   });
   assert.equal((await send({ command: "nope" })).ok, false);
 });
@@ -161,9 +191,10 @@ test("a successful connect or disconnect clears the error flag on the icon", asy
 
   await send({ command: "connect", input: "proxy.example.com:8080" });
   assert.equal(chrome.action.badge.at(-1), "");
+  assert.equal(chrome.action.title.at(-1), "Proxy Switcher · On (http://proxy.example.com:8080)");
   await send({ command: "disconnect" });
   assert.equal(chrome.action.badge.at(-1), "");
-  assert.equal(chrome.action.title.at(-1), "Proxy Switcher");
+  assert.equal(chrome.action.title.at(-1), "Proxy Switcher · Off");
 });
 
 test("proxy auth answers only the configured proxy", async () => {
@@ -195,7 +226,7 @@ test("losing control of the proxy settings turns the proxy off and says why", as
   assert.equal(chrome.storage.local.data.active, false);
   assert.match(chrome.storage.local.data.lastError, /took over/);
   assert.deepEqual(names(chrome), ["clear"]);
-  assert.equal(chrome.action.icons.at(-1), "icons/icon16.png");
+  assert.equal(chrome.action.icons.at(-1), "icons/icon16-off.png");
   assert.equal(chrome.action.badge.at(-1), "!");
 
   // Our own clear fires the event again; nothing more happens while the proxy is off.
@@ -227,6 +258,30 @@ test("a rejected login turns the proxy off after two retries", async () => {
   assert.deepEqual(plain(await auth(challenge("other"))), {});
 });
 
+test("concurrent auth challenges never resend bad credentials while turnOff is still clearing", async () => {
+  let resolveClear;
+  const { chrome, auth } = loadBackground({ local: { active: true, proxy } });
+  chrome.proxy.settings.clear = (details, callback) => {
+    chrome.calls.push({ name: "clear", details });
+    resolveClear = callback;
+  };
+
+  await auth(challenge("r1"));
+  await auth(challenge("r1"));
+  await auth(challenge("r2"));
+  await auth(challenge("r2"));
+
+  const r1Third = auth(challenge("r1"));
+  await new Promise((resolve) => setImmediate(resolve));
+
+  // While r1's turnOff is waiting on chrome.proxy.settings.clear, r2 must be cancelled immediately.
+  assert.deepEqual(plain(await auth(challenge("r2"))), { cancel: true });
+
+  resolveClear();
+  assert.deepEqual(plain(await r1Third), { cancel: true });
+  assert.equal(chrome.storage.local.data.active, false);
+});
+
 test("many different requests never count as one rejected login", async () => {
   const { chrome, auth } = loadBackground({ local: { active: true, proxy } });
 
@@ -247,7 +302,7 @@ test("browser start re-applies a proxy that was on and clears one that was off",
   const off = loadBackground({ local: { active: false, proxy } });
   await off.fire("runtime.onStartup");
   assert.deepEqual(names(off.chrome), ["clear"]);
-  assert.equal(off.chrome.action.icons.at(-1), "icons/icon16.png");
+  assert.equal(off.chrome.action.icons.at(-1), "icons/icon16-off.png");
 });
 
 test("proxy auth passes through if reading storage throws", async () => {

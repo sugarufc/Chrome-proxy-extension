@@ -4,8 +4,8 @@
   --surface: #ffffff;
   --text: #1d1d1f;
   --text-muted: #5f5f63;
-  --text-subtle: #7a7a7a;
-  --text-faint: #9a9a9f;
+  --text-subtle: #636366;
+  --text-faint: #6e6e73;
   --border: #e0e0e0;
   --divider: #e6e6ea;
   --track: #d2d2d7;
@@ -15,6 +15,13 @@
   --red: #e2483d;
   --error: #b42318;
   --accent: #0066cc;
+  --focus-ring: rgba(0, 102, 204, 0.24);
+  --status-bg: rgba(0, 0, 0, 0.03);
+  --status-on-bg: rgba(52, 199, 89, 0.1);
+  --status-on-border: rgba(52, 199, 89, 0.32);
+  --status-err-bg: rgba(226, 72, 61, 0.08);
+  --status-err-border: rgba(226, 72, 61, 0.3);
+  --clear-hover: rgba(0, 0, 0, 0.07);
   /* The primary button keeps the same blue in both themes: white text stays readable on it. */
   --button: #0066cc;
   --button-hover: #0071e3;
@@ -46,6 +53,13 @@
     --red: #ff453a;
     --error: #ff6961;
     --accent: #0a84ff;
+    --focus-ring: rgba(10, 132, 255, 0.38);
+    --status-bg: rgba(255, 255, 255, 0.04);
+    --status-on-bg: rgba(48, 209, 88, 0.14);
+    --status-on-border: rgba(48, 209, 88, 0.36);
+    --status-err-bg: rgba(255, 69, 58, 0.14);
+    --status-err-border: rgba(255, 69, 58, 0.36);
+    --clear-hover: rgba(255, 255, 255, 0.12);
   }
 }
 
@@ -185,7 +199,7 @@ h2 {
 }
 
 .switch input:focus-visible + .switch-track {
-  box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.22);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .status-line {
@@ -195,7 +209,7 @@ h2 {
   width: 100%;
   border: 1px solid var(--border);
   border-radius: 11px;
-  background: var(--surface);
+  background: var(--status-bg);
   padding: 9px 12px;
   font: inherit;
   font-size: 12.5px;
@@ -203,6 +217,16 @@ h2 {
   color: var(--text);
   text-align: left;
   line-height: 1.35;
+}
+
+.status-on {
+  background: var(--status-on-bg);
+  border-color: var(--status-on-border);
+}
+
+.status-error {
+  background: var(--status-err-bg);
+  border-color: var(--status-err-border);
 }
 
 .dot {
@@ -276,14 +300,67 @@ input {
   outline: none;
 }
 
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
 #proxyInput {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 12.5px;
 }
 
+#proxyInput.has-clear {
+  padding-right: 32px;
+}
+
+.clear-button {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-subtle);
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.clear-button:hover {
+  background: var(--clear-hover);
+  color: var(--text);
+}
+
+.clear-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
 input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.14);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.incognito-notice {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.35;
 }
 
 .checkbox-row {
@@ -312,6 +389,7 @@ input:focus {
 .footer-links {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 14px;
   margin-top: 2px;
   padding-top: 10px;
@@ -332,9 +410,26 @@ input:focus {
   text-decoration: underline;
 }
 
+.link-button:focus-visible {
+  outline: none;
+  border-radius: 4px;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
 .link-button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
+}
+
+.link-danger {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.shortcut-hint {
+  color: var(--text-faint);
+  font-size: 11px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 .version-label {
@@ -368,6 +463,11 @@ input:focus {
   cursor: pointer;
 }
 
+.button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
 .button:disabled {
   cursor: not-allowed;
   opacity: 0.7;
@@ -379,5 +479,18 @@ input:focus {
 }
 
 .button-primary:hover:not(:disabled) {
+  background: var(--button-hover);
+}
+
+.button-switch {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 11px;
+  background: var(--button);
+  color: var(--on-button);
+  flex-shrink: 0;
+}
+
+.button-switch:hover:not(:disabled) {
   background: var(--button-hover);
 }

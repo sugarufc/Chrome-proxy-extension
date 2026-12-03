@@ -21,6 +21,7 @@ test("first open shows the disclaimer and keeps the switch locked until it is ac
 
   assert.equal($("disclaimerSection").hidden, false);
   assert.equal($("mainSection").hidden, true);
+  assert.equal($("switchLabel").hidden, true);
   assert.equal($("proxyToggle").disabled, true);
   assert.equal($("acceptButton").disabled, true);
   assert.match($("versionLabel").textContent, /^Version \d+\.\d+\.\d+$/);
@@ -45,6 +46,7 @@ test("first open shows the disclaimer and keeps the switch locked until it is ac
   assert.equal(chrome.storage.local.data.active, undefined);
   assert.equal($("disclaimerSection").hidden, true);
   assert.equal($("mainSection").hidden, false);
+  assert.equal($("switchLabel").hidden, false);
   assert.equal($("proxyToggle").disabled, false);
 });
 
@@ -109,22 +111,24 @@ test("Forget saved data needs a second click within a few seconds", async (t) =>
 
   forget.dispatch("click");
   assert.equal(forget.textContent, "Click again to confirm");
+  assert.match(forget.className, /link-danger/);
   t.mock.timers.tick(4_000);
   assert.equal(forget.textContent, "Forget saved data");
+  assert.equal(forget.className, "link-button");
   assert.deepEqual(chrome.storage.local.data.proxy, proxy);
 
   forget.dispatch("click");
   forget.dispatch("click");
   await settle();
 
-  assert.deepEqual({ ...chrome.storage.local.data }, {});
+  assert.deepEqual({ ...chrome.storage.local.data }, { disclaimerAccepted: true });
   assert.equal(forget.textContent, "Forget saved data");
   assert.equal($("proxyInput").value, "");
-  assert.equal($("disclaimerSection").hidden, false);
-  assert.equal($("mainSection").hidden, true);
-  assert.equal($("proxyToggle").disabled, true);
-  assert.equal($("disclaimerCheckbox").checked, false);
-  assert.equal($("acceptButton").disabled, true);
+  assert.equal($("disclaimerSection").hidden, true);
+  assert.equal($("mainSection").hidden, false);
+  assert.equal($("switchLabel").hidden, false);
+  assert.equal($("proxyToggle").disabled, false);
+  assert.equal($("proxyToggle").checked, false);
 });
 
 test("the popup follows the background turning the proxy off, without wiping what the user typed", async () => {
@@ -189,4 +193,50 @@ test("error message sits outside the hidden sections so startup and disclaimer e
   const mainIndex = html.indexOf('id="mainSection"');
 
   assert.ok(errorIndex > 0 && errorIndex < disclaimerIndex && errorIndex < mainIndex);
+});
+
+test("clearing the input never auto-refills the old proxy on empty submit or disconnect", async () => {
+  const { $ } = loadPopup({ local: { disclaimerAccepted: true, active: true, proxy } });
+  await settle();
+
+  $("clearButton").dispatch("click");
+  assert.equal($("proxyInput").value, "");
+  assert.equal($("proxyInput").focused, true);
+  assert.equal($("clearButton").hidden, true);
+
+  // Disconnecting with a cleared field keeps the field empty.
+  flip($("proxyToggle"), false);
+  await settle();
+  assert.equal($("proxyInput").value, "");
+
+  // Turning on with an empty field reports the error and keeps the field empty.
+  flip($("proxyToggle"), true);
+  await settle();
+  assert.equal($("proxyInput").value, "");
+  assert.match($("errorMessage").textContent, /Paste a proxy/);
+});
+
+test("editing the proxy while active shows a one-click Switch button", async () => {
+  const { chrome, $ } = loadPopup({
+    local: { disclaimerAccepted: true, active: true, proxy },
+    incognitoAllowed: false,
+  });
+  await settle();
+
+  assert.equal($("incognitoNotice").hidden, false);
+  assert.equal($("shortcutHint").hidden, false);
+  assert.equal($("shortcutHint").textContent, "Alt+Shift+P");
+  assert.equal($("switchButton").hidden, true);
+
+  $("proxyInput").value = "new.example.com:9090";
+  $("proxyInput").dispatch("input");
+  assert.equal($("switchButton").hidden, false);
+
+  $("switchButton").dispatch("click");
+  await settle();
+
+  assert.equal(chrome.storage.local.data.active, true);
+  assert.equal(chrome.storage.local.data.proxy.host, "new.example.com");
+  assert.equal($("statusText").textContent, "On · http://new.example.com:9090");
+  assert.equal($("switchButton").hidden, true);
 });

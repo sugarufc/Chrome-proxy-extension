@@ -17,8 +17,13 @@ export default [
       sourceType: "script",
     },
     rules: {
+      eqeqeq: ["error", "always", { null: "ignore" }],
+      "no-shadow": "error",
+      "no-throw-literal": "error",
       "no-undef": "error",
       "no-unused-vars": ["error", { argsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" }],
+      "no-var": "error",
+      "prefer-const": "error",
     },
   },
   // Extension code runs in Chrome: no Node globals there.
@@ -32,7 +37,7 @@ export default [
   },
   {
     files: ["popup.js"],
-    languageOptions: { globals: { ...extensionGlobals, document: "readonly" } },
+    languageOptions: { globals: { ...extensionGlobals, document: "readonly", ProxyShared: "readonly" } },
   },
   {
     files: ["tests/**/*.js"],

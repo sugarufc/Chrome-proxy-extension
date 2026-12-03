@@ -40,12 +40,21 @@ test("parseProxyUrl preserves explicitly specified default ports", () => {
   assert.equal(parseProxyUrl("http://user:pass@example.com:80").port, 80);
 });
 
-test("parseProxyUrl decodes URL-encoded password characters and rejects raw reserved characters", () => {
+test("parseProxyUrl decodes URL-encoded and raw special password characters without manual encoding", () => {
   const { parseProxyInput: parseProxyUrl } = shared();
 
   assert.equal(parseProxyUrl("http://user:pa%40ss%3Aword%2Fok%23x%3Fy@example.com:8080").password, "pa@ss:word/ok#x?y");
-  assert.throws(() => parseProxyUrl("http://user:pa@ss@example.com:8080"), /URL-encode/);
-  assert.throws(() => parseProxyUrl("http://user:pa:ss@example.com:8080"), /URL-encode/);
+  assert.equal(parseProxyUrl("http://user:pa@ss@example.com:8080").password, "pa@ss");
+  assert.equal(parseProxyUrl("http://user:pa:ss@example.com:8080").password, "pa:ss");
+  assert.equal(parseProxyUrl("http://user:pa@ss:1/ok?x#y@example.com:8080").password, "pa@ss:1/ok?x#y");
+  assert.equal(parseProxyUrl("http://user:100%ok@example.com:8080").password, "100%ok");
+  assert.deepEqual(plain(parseProxyUrl("http://api-token:@example.com:8080")), {
+    scheme: "http",
+    username: "api-token",
+    password: "",
+    host: "example.com",
+    port: 8080,
+  });
 });
 
 test("parseProxyUrl validates required fields and port boundaries", () => {
@@ -103,11 +112,45 @@ test("host:port:user:pass keeps any character in the password, including @ and /
   assert.equal(parseProxyInput("1.2.3.4:8080:user:p@ss:123").password, "p@ss:123");
   assert.equal(parseProxyInput("1.2.3.4:8080:u:x@y.z:1").password, "x@y.z:1");
   assert.equal(parseProxyInput("1.2.3.4:8080:me@company.com:secret").username, "me@company.com");
-  assert.throws(() => parseProxyInput("user:p:w@proxy.example.com:8080"), /URL-encode/);
-  assert.throws(() => parseProxyInput("user:1234:pass@proxy.example.com:8080"), /URL-encode/);
-  assert.throws(() => parseProxyInput("user:1234:pass@[2001:db8::1]:8080"), /URL-encode/);
+  assert.equal(parseProxyInput("1.2.3.4:8080:me@company.com:12345").username, "me@company.com");
+  assert.equal(parseProxyInput("1.2.3.4:8080:user:100%ok").password, "100%ok");
+
+  assert.deepEqual(plain(parseProxyInput("user:p:w@proxy.example.com:8080")), {
+    scheme: "http",
+    username: "user",
+    password: "p:w",
+    host: "proxy.example.com",
+    port: 8080,
+  });
+  assert.deepEqual(plain(parseProxyInput("user:1234:pass@proxy.example.com:8080")), {
+    scheme: "http",
+    username: "user",
+    password: "1234:pass",
+    host: "proxy.example.com",
+    port: 8080,
+  });
+  assert.deepEqual(plain(parseProxyInput("user:1234:a:b@proxy.example.com:8080")), {
+    scheme: "http",
+    username: "user",
+    password: "1234:a:b",
+    host: "proxy.example.com",
+    port: 8080,
+  });
+  assert.deepEqual(plain(parseProxyInput("user:1234:pass@[2001:db8::1]:8080")), {
+    scheme: "http",
+    username: "user",
+    password: "1234:pass",
+    host: "[2001:db8::1]",
+    port: 8080,
+  });
+  assert.equal(parseProxyInput('  http_proxy="http://user:pass@example.com:8080"  ').host, "example.com");
+  assert.equal(parseProxyInput("'https://user:pass@example.com:443'").scheme, "https");
+
   assert.throws(() => parseProxyInput("http://example.com:8080/@foo"), /must not include path/);
   assert.throws(() => parseProxyInput("foo-bar://host:8080"), /Unsupported proxy scheme/);
+  assert.throws(() => parseProxyInput("http://u:p@example.com:8080\nhttp://u:p@b.com:8080"), /one line/);
+  assert.throws(() => parseProxyInput("http://u:p\t@example.com:8080"), /one line/);
+  assert.throws(() => parseProxyInput('""'), /Paste a proxy/);
 });
 
 test("IPv6 proxies work in brackets; host:port:user:pass cannot carry them", () => {

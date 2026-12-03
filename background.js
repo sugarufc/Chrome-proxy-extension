@@ -37,7 +37,48 @@ const OLD_KEYS = [
 // Challenges seen per request id: Chrome repeats the challenge for the same request
 // when the credentials were rejected.
 const authAttempts = new Map();
+let authFailing = false;
 let queue = Promise.resolve();
+
+function proxyLabel(proxy) {
+  return proxy && proxy.host ? `${proxy.scheme}://${proxy.host}:${proxy.port}` : "";
+}
+
+function hasIncognitoAccess() {
+  const ext = chrome.extension;
+  if (!ext || typeof ext.isAllowedIncognitoAccess !== "function") {
+    return Promise.resolve(true);
+  }
+  return new Promise((resolve) => {
+    try {
+      ext.isAllowedIncognitoAccess((allowed) => {
+        resolve(chrome.runtime.lastError ? false : Boolean(allowed));
+      });
+    } catch (_error) {
+      resolve(false);
+    }
+  });
+}
+
+function getShortcutLabel() {
+  if (!chrome.commands || typeof chrome.commands.getAll !== "function") {
+    return Promise.resolve("");
+  }
+  return new Promise((resolve) => {
+    try {
+      chrome.commands.getAll((commands) => {
+        if (chrome.runtime.lastError || !Array.isArray(commands)) {
+          resolve("");
+          return;
+        }
+        const toggleCommand = commands.find((item) => item.name === "toggle-proxy");
+        resolve((toggleCommand && toggleCommand.shortcut) || "");
+      });
+    } catch (_error) {
+      resolve("");
+    }
+  });
+}
 
 // A Chrome API that never answers must not block every later command.
 function withTimeout(promise, ms = TASK_TIMEOUT_MS) {
@@ -72,16 +113,18 @@ function proxySettings(method, details) {
 }
 
 // "!" on the icon means the proxy is off because of an error; the popup shows the reason.
-function setIcon(active, error = "") {
-  const suffix = active ? "-on" : "";
+function setIcon(active, error = "", label = "") {
+  const suffix = active ? "-on" : "-off";
+  const title = error || (active && label ? `Proxy Switcher · On (${label})` : "Proxy Switcher · Off");
   chrome.action.setBadgeText({ text: error ? "!" : "" });
   if (error) {
     chrome.action.setBadgeBackgroundColor({ color: "#d93025" });
   }
-  chrome.action.setTitle({ title: error || "Proxy Switcher" });
+  chrome.action.setTitle({ title });
   chrome.action.setIcon({
     path: {
       16: `icons/icon16${suffix}.png`,
+      32: `icons/icon32${suffix}.png`,
       48: `icons/icon48${suffix}.png`,
       128: `icons/icon128${suffix}.png`,
     },
@@ -89,7 +132,30 @@ function setIcon(active, error = "") {
 }
 
 async function applyProxy(proxy) {
-  await proxySettings("set", { value: buildProxyConfig(proxy), scope: "regular" });
+  const incognitoAllowed = await hasIncognitoAccess();
+  const useRegularOnly = Boolean(proxy.username) && !incognitoAllowed;
+  const scope = useRegularOnly ? "regular_only" : "regular";
+  const { regularOnly } = await chrome.storage.local.get("regularOnly");
+
+  if (useRegularOnly) {
+    if (!regularOnly) {
+      try {
+        await proxySettings("clear", { scope: "regular" });
+      } catch (_error) {
+        // Ignore clear errors before applying regular_only.
+      }
+      await chrome.storage.local.set({ regularOnly: true });
+    }
+  } else if (regularOnly) {
+    try {
+      await proxySettings("clear", { scope: "regular_only" });
+    } catch (_error) {
+      // Ignore stale regular_only clear failures.
+    }
+    await chrome.storage.local.remove("regularOnly");
+  }
+
+  await proxySettings("set", { value: buildProxyConfig(proxy), scope });
   const { levelOfControl } = await proxySettings("get", {});
   if (levelOfControl !== CONTROLLED) {
     throw new Error("Another extension or a policy is managing Chrome's proxy settings.");
@@ -97,21 +163,32 @@ async function applyProxy(proxy) {
 }
 
 async function clearProxy() {
+  const { regularOnly } = await chrome.storage.local.get("regularOnly");
   try {
     await proxySettings("clear", { scope: "regular" });
   } catch (_error) {
     // Nothing useful to do: the state below says "off" either way.
   }
+  if (regularOnly) {
+    try {
+      await proxySettings("clear", { scope: "regular_only" });
+    } catch (_error) {
+      // Nothing useful to do: the state below says "off" either way.
+    }
+    await chrome.storage.local.remove("regularOnly");
+  }
 }
 
 async function turnOff(error = "") {
   authAttempts.clear();
-  await clearProxy();
   await chrome.storage.local.set({ active: false, lastError: error });
+  await clearProxy();
   setIcon(false, error);
+  authFailing = false;
 }
 
 async function connectProxy(proxy) {
+  authFailing = false;
   authAttempts.clear();
   await chrome.storage.local.set({ proxy, active: true, lastError: "" });
   try {
@@ -120,24 +197,35 @@ async function connectProxy(proxy) {
     await turnOff(error.message);
     throw error;
   }
-  setIcon(true);
+  setIcon(true, "", proxyLabel(proxy));
 }
 
 async function getStatus() {
-  const state = await chrome.storage.local.get(["disclaimerAccepted", "active", "proxy", "lastError"]);
+  const [state, incognitoAllowed, shortcut] = await Promise.all([
+    chrome.storage.local.get(["disclaimerAccepted", "active", "proxy", "lastError"]),
+    hasIncognitoAccess(),
+    getShortcutLabel(),
+  ]);
+  const active = Boolean(state.active && state.proxy);
+  const label = proxyLabel(state.proxy);
+  const error = state.lastError || "";
+  setIcon(active, active ? "" : error, label);
+
   return {
     accepted: Boolean(state.disclaimerAccepted),
-    active: Boolean(state.active && state.proxy),
-    label: state.proxy ? `${state.proxy.scheme}://${state.proxy.host}:${state.proxy.port}` : "",
+    active,
+    label,
     input: formatProxyString(state.proxy),
-    error: state.lastError || "",
+    error,
+    incognitoNotice: Boolean(active && state.proxy && state.proxy.username && !incognitoAllowed),
+    shortcut,
   };
 }
 
 // An old profile is kept only if it passes the same checks as a pasted proxy
 // (HTTP/HTTPS, host, port 1-65535, a password for a username).
 function importOldProxy(profile, password) {
-  if (!profile || !profile.host) {
+  if (!profile || !profile.host || (profile.username && !password)) {
     return null;
   }
   try {
@@ -182,6 +270,7 @@ async function migrateOldData() {
 
 // Chrome keeps the proxy across restarts, but re-applying it makes the state authoritative.
 async function restore() {
+  authFailing = false;
   await migrateOldData();
   const { active, proxy } = await chrome.storage.local.get(["active", "proxy"]);
 
@@ -195,7 +284,7 @@ async function restore() {
   try {
     await applyProxy(proxy);
     await chrome.storage.local.set({ lastError: "" });
-    setIcon(true);
+    setIcon(true, "", proxyLabel(proxy));
   } catch (error) {
     await turnOff(error.message);
   }
@@ -212,6 +301,13 @@ async function toggleFromShortcut() {
     return;
   }
   if (!disclaimerAccepted || !proxy) {
+    if (chrome.action && typeof chrome.action.openPopup === "function") {
+      try {
+        await chrome.action.openPopup();
+      } catch (_error) {
+        // Older Chrome versions or headless environments without an open browser window may reject.
+      }
+    }
     return;
   }
 
@@ -223,16 +319,17 @@ async function toggleFromShortcut() {
 }
 
 async function respondToAuth(details) {
+  if (details.isProxy !== true || !details.challenger) {
+    return {};
+  }
+  if (authFailing) {
+    return { cancel: true };
+  }
+
   const { active, proxy } = await chrome.storage.local.get(["active", "proxy"]);
   // Only the configured proxy gets the credentials, never a website asking for a login.
   // Chrome may report the resolved IP as the challenger host, so only the port is compared.
-  const isOurProxy =
-    active &&
-    proxy &&
-    proxy.username &&
-    details.isProxy === true &&
-    details.challenger &&
-    Number(details.challenger.port) === proxy.port;
+  const isOurProxy = active && proxy && proxy.username && Number(details.challenger.port) === proxy.port;
   if (!isOurProxy) {
     return {};
   }
@@ -241,12 +338,21 @@ async function respondToAuth(details) {
   if (levelOfControl !== CONTROLLED) {
     return {};
   }
+  if (authFailing) {
+    return { cancel: true };
+  }
 
   const attempts = (authAttempts.get(details.requestId) || 0) + 1;
   authAttempts.delete(details.requestId);
   if (attempts > AUTH_RETRY_LIMIT) {
+    authFailing = true;
     authAttempts.clear();
-    await exclusive(() => turnOff(AUTH_FAILURE_MESSAGE));
+    await exclusive(async () => {
+      const current = await chrome.storage.local.get("active");
+      if (current.active) {
+        await turnOff(AUTH_FAILURE_MESSAGE);
+      }
+    });
     return { cancel: true };
   }
 
@@ -269,8 +375,14 @@ const COMMANDS = {
   },
   disconnect: () => turnOff(),
   forget: async () => {
+    authFailing = false;
+    authAttempts.clear();
     await clearProxy();
+    const { disclaimerAccepted } = await chrome.storage.local.get("disclaimerAccepted");
     await chrome.storage.local.clear();
+    if (disclaimerAccepted) {
+      await chrome.storage.local.set({ disclaimerAccepted: true });
+    }
     setIcon(false);
   },
 };

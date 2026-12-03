@@ -65,6 +65,8 @@ function createChromeMock({
   levelOfControl = "controlled_by_this_extension",
   setError = "",
   hang = "",
+  incognitoAllowed = true,
+  shortcut = "Alt+Shift+P",
 } = {}) {
   const calls = [];
   const onChanged = createEvent();
@@ -84,12 +86,22 @@ function createChromeMock({
       badge: [],
       title: [],
       icons: [],
+      popupOpened: 0,
       setBadgeText: (value) => chrome.action.badge.push(value.text),
       setBadgeBackgroundColor() {},
       setTitle: (value) => chrome.action.title.push(value.title),
       setIcon: (value) => chrome.action.icons.push(value.path[16]),
+      openPopup: async () => {
+        chrome.action.popupOpened += 1;
+      },
     },
-    commands: { onCommand: createEvent() },
+    commands: {
+      onCommand: createEvent(),
+      getAll: (callback) => callback(shortcut ? [{ name: "toggle-proxy", shortcut }] : []),
+    },
+    extension: {
+      isAllowedIncognitoAccess: (callback) => callback(incognitoAllowed),
+    },
     runtime: {
       lastError: null,
       onInstalled: createEvent(),
@@ -156,8 +168,14 @@ class FakeElement {
     this.checked = false;
     this.value = "";
     this.textContent = "";
+    this.title = "";
+    this.focused = false;
     this.className = (attributes.match(/\bclass="([^"]*)"/) || [])[1] || "";
     this.listeners = {};
+  }
+
+  focus() {
+    this.focused = true;
   }
 
   addEventListener(type, listener) {
@@ -187,7 +205,7 @@ function createDocument() {
 function loadPopup(options = {}) {
   const background = loadBackground(options);
   const document = createDocument();
-  loadScripts(["popup.js"], background.chrome, { document });
+  loadScripts(["shared.js", "popup.js"], background.chrome, { document });
   return { ...background, document, $: (id) => document.getElementById(id) };
 }
 

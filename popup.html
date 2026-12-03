@@ -13,7 +13,7 @@
           <h1>Proxy Switcher</h1>
           <p class="subtitle">Paste a proxy, flip the switch.</p>
         </div>
-        <label class="switch" title="Turn the proxy on or off">
+        <label id="switchLabel" class="switch" title="Turn the proxy on or off" hidden>
           <input id="proxyToggle" type="checkbox" disabled />
           <span class="switch-track" aria-hidden="true"></span>
           <span class="visually-hidden">Proxy on/off</span>
@@ -31,8 +31,8 @@
         </p>
         <p>
           The proxy address and password are stored locally in this Chrome profile so the proxy can reconnect after a
-          browser restart. Do not use on shared or untrusted devices — <strong>Forget saved data</strong> removes
-          everything.
+          browser restart. Do not use on shared or untrusted devices — <strong>Forget saved data</strong> removes the
+          saved proxy and password.
         </p>
         <label class="checkbox-row">
           <input id="disclaimerCheckbox" type="checkbox" />
@@ -42,28 +42,48 @@
       </section>
 
       <section id="mainSection" class="form" hidden>
-        <div class="status-line" role="status" aria-live="polite">
+        <div id="statusCard" class="status-line" role="status" aria-live="polite">
           <span id="statusDot" class="dot" aria-hidden="true"></span>
           <span id="statusText">Off</span>
         </div>
 
         <div class="field">
           <label for="proxyInput">Proxy</label>
-          <input
-            id="proxyInput"
-            type="text"
-            spellcheck="false"
-            autocomplete="off"
-            placeholder="http://user:pass@host:port"
-          />
+          <div class="input-row">
+            <div class="input-wrap">
+              <input
+                id="proxyInput"
+                type="text"
+                spellcheck="false"
+                autocomplete="off"
+                placeholder="http://user:pass@host:port"
+              />
+              <button
+                id="clearButton"
+                class="clear-button"
+                type="button"
+                title="Clear field"
+                aria-label="Clear proxy field"
+                hidden
+              >
+                ×
+              </button>
+            </div>
+            <button id="switchButton" class="button button-switch" type="button" hidden>Switch</button>
+          </div>
           <p class="helper-text">
             Any common format works: <code>scheme://user:pass@host:port</code>, <code>host:port</code>, or
             <code>host:port:user:pass</code>. HTTP and HTTPS.
           </p>
         </div>
 
+        <p id="incognitoNotice" class="incognito-notice" hidden>
+          Off in Incognito — enable “Allow in Incognito” in Chrome extension settings to proxy private tabs.
+        </p>
+
         <div class="footer-links">
           <button id="forgetButton" class="link-button" type="button">Forget saved data</button>
+          <span id="shortcutHint" class="shortcut-hint" hidden></span>
         </div>
       </section>
       <p class="version-label">
@@ -72,6 +92,7 @@
       </p>
     </main>
 
+    <script src="shared.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

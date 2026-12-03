@@ -4,6 +4,7 @@ const path = require("node:path");
 const test = require("node:test");
 
 const rootDir = path.resolve(__dirname, "..");
+const REQUIRED_LOCALES = ["en", "es", "pt_BR", "ru", "de", "fr", "zh_CN", "ja", "ko", "tr", "vi", "id"];
 
 function readJson(fileName) {
   return JSON.parse(fs.readFileSync(path.join(rootDir, fileName), "utf8"));
@@ -31,11 +32,31 @@ test("manifest requires Chrome 108 or newer", () => {
   assert.equal(manifest.minimum_chrome_version, "108");
 });
 
-test("manifest advertises only HTTP and HTTPS proxies", () => {
+test("manifest uses localization messages and advertises only HTTP and HTTPS proxies", () => {
   const manifest = readJson("manifest.json");
 
-  assert.match(manifest.description, /HTTP.*HTTPS/);
-  assert.doesNotMatch(manifest.description, /SOCKS/i);
+  assert.equal(manifest.default_locale, "en");
+  assert.equal(manifest.name, "__MSG_extName__");
+  assert.equal(manifest.description, "__MSG_extDescription__");
+  assert.equal(manifest.commands["toggle-proxy"].description, "__MSG_toggleCommand__");
+
+  for (const locale of REQUIRED_LOCALES) {
+    const messages = readJson(path.join("_locales", locale, "messages.json"));
+    assert.equal(messages.extName.message, "Proxy Switcher", locale);
+    assert.match(messages.extDescription.message, /HTTP.*HTTPS/i, locale);
+    assert.doesNotMatch(messages.extDescription.message, /SOCKS|\bVPN\b|unblock|anonym/i, locale);
+    assert.ok(messages.toggleCommand.message.length > 0, locale);
+  }
+});
+
+test("manifest declares 16, 32, 48, and 128 icons that exist on disk", () => {
+  const manifest = readJson("manifest.json");
+
+  for (const size of ["16", "32", "48", "128"]) {
+    assert.ok(fs.existsSync(path.join(rootDir, manifest.icons[size])), `icons[${size}]`);
+    assert.ok(fs.existsSync(path.join(rootDir, manifest.action.default_icon[size])), `default_icon[${size}]`);
+    assert.ok(fs.existsSync(path.join(rootDir, "icons", `icon${size}-on.png`)), `icon${size}-on`);
+  }
 });
 
 test("manifest requests only the permissions the extension uses", () => {
