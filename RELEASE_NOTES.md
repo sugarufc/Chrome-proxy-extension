@@ -1,8 +1,24 @@
 # Release Notes
 
-## 4.1.2
+## 4.2.0
 
 **Release date:** not released yet
+
+- **Smarter input:** passwords with `@`, `:`, `/`, `?`, `#`, or `%` work directly in `scheme://user:pass@host:port`
+  and `user:pass@host:port` without manual URL-encoding; empty passwords like `token:@host:port`, surrounding quotes,
+  and `http_proxy=` prefixes are also accepted.
+- **Safer Incognito handling:** authenticated proxies use `regular_only` scope when Chrome's “Allow in Incognito”
+  toggle is off so private tabs never hit infinite proxy login prompts, and the popup explains how to enable it.
+- **Better UX:** switch to a new proxy in one click with the **Switch** button while active, clear the field with the
+  inline **×** button, see the configured shortcut in the footer, and keep the disclaimer accepted when clicking
+  **Forget saved data**.
+- **Clearer icons & status:** distinct gray (off) and green-badged (on) toolbar icons at crisp `16/32/48/128` pixel
+  sizes, dynamic toolbar tooltips (`Proxy Switcher · On (host:port)`), `On · ...` status pill, WCAG AA contrast, and
+  dark-mode focus rings.
+- **More reliable:** fixed concurrent auth-retry races, API timeout rollbacks, cleared-input auto-refills, startup
+  error visibility, and added Chrome Web Store localization in 12 languages.
+
+## 4.1.2
 
 - **Fixed:** pressing Enter on an invalid proxy while already connected no longer snaps the switch to off or hides the
   active state; the draft stays in the field so you can fix it.

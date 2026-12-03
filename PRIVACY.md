@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** November 22, 2026
+**Last updated:** December 3, 2026
 
 **Extension name:** Proxy Switcher
 
@@ -44,7 +44,7 @@ The extension may store the following locally in Chrome extension storage on you
 
 This information is not transmitted to the developer.
 
-The extension does not store full proxy URLs containing credentials.
+The parsed proxy settings (scheme, host, port, username, and password) are stored locally in `chrome.storage.local`.
 
 ## Password storage behavior
 
@@ -52,7 +52,8 @@ The extension does not store full proxy URLs containing credentials.
 - Stored passwords are not encrypted by the extension
 - Do not use this extension on shared or untrusted devices
 - If the proxy was on when the browser closed, the extension reconnects it automatically on the next start
-- **Forget saved data** removes the stored password and all other saved settings at any time
+- **Forget saved data** removes the stored proxy, password, and error state at any time
+- For authenticated proxies, Incognito tabs use the proxy only when you enable **Allow in Incognito** in Chrome's extension settings
 
 ## Data sharing
 

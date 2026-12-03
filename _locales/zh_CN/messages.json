@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Proxy Switcher"
+  },
+  "extDescription": {
+    "message": "适用于用户自定义 HTTP 和 HTTPS 代理的 Chrome 代理切换器。"
+  },
+  "toggleCommand": {
+    "message": "开启或关闭代理"
+  }
+}

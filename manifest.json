@@ -1,16 +1,18 @@
 {
   "manifest_version": 3,
-  "name": "Proxy Switcher",
-  "version": "4.1.2",
+  "name": "__MSG_extName__",
+  "default_locale": "en",
+  "version": "4.2.0",
   "minimum_chrome_version": "108",
-  "description": "Chrome proxy switcher for user-provided HTTP and HTTPS proxies.",
+  "description": "__MSG_extDescription__",
   "action": {
     "default_popup": "popup.html",
     "default_title": "Proxy Switcher",
     "default_icon": {
-      "16": "icons/icon16.png",
-      "48": "icons/icon48.png",
-      "128": "icons/icon128.png"
+      "16": "icons/icon16-off.png",
+      "32": "icons/icon32-off.png",
+      "48": "icons/icon48-off.png",
+      "128": "icons/icon128-off.png"
     }
   },
   "background": {
@@ -21,7 +23,7 @@
       "suggested_key": {
         "default": "Alt+Shift+P"
       },
-      "description": "Turn the proxy on or off"
+      "description": "__MSG_toggleCommand__"
     }
   },
   "permissions": ["proxy", "storage", "webRequest", "webRequestAuthProvider"],
@@ -31,6 +33,7 @@
   },
   "icons": {
     "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   }

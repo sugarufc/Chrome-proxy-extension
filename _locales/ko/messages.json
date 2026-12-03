@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Proxy Switcher"
+  },
+  "extDescription": {
+    "message": "사용자가 직접 입력한 HTTP 및 HTTPS 프록시를 전환하는 Chrome 프록시 스위처."
+  },
+  "toggleCommand": {
+    "message": "프록시 켜기 또는 끄기"
+  }
+}

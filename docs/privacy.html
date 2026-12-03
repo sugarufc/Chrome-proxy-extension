@@ -60,7 +60,7 @@
 </head>
 <body>
   <h1>Privacy Policy</h1>
-  <p class="muted">Last updated: November 22, 2026 · Extension: Proxy Switcher</p>
+  <p class="muted">Last updated: December 3, 2026 · Extension: Proxy Switcher</p>
 
   <h2>Summary</h2>
   <p>
@@ -106,7 +106,7 @@
     <li>a disclaimer acceptance flag</li>
   </ul>
   <p>This information is not transmitted to the developer.</p>
-  <p>The extension does not store full proxy URLs containing credentials.</p>
+  <p>The parsed proxy settings (scheme, host, port, username, and password) are stored locally in <code>chrome.storage.local</code>.</p>
 
   <h2>Password storage behavior</h2>
   <ul>
@@ -117,7 +117,11 @@
     <li>Stored passwords are not encrypted by the extension</li>
     <li>Do not use this extension on shared or untrusted devices</li>
     <li>If the proxy was on when the browser closed, the extension reconnects it automatically on the next start</li>
-    <li><strong>Forget saved data</strong> removes the stored password and all other saved settings at any time</li>
+    <li><strong>Forget saved data</strong> removes the stored proxy, password, and error state at any time</li>
+    <li>
+      For authenticated proxies, Incognito tabs use the proxy only when you enable <strong>Allow in Incognito</strong>
+      in Chrome's extension settings
+    </li>
   </ul>
 
   <h2>Data sharing</h2>

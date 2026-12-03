@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Proxy Switcher"
+  },
+  "extDescription": {
+    "message": "Kullanıcı tarafından sağlanan HTTP ve HTTPS proxy'ler için Chrome proxy değiştiricisi."
+  },
+  "toggleCommand": {
+    "message": "Proxy'yi aç veya kapat"
+  }
+}

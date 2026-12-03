@@ -14,12 +14,13 @@ The extension applies proxy settings locally inside Chrome. It does not provide 
 
 ## What the extension does
 
-- Accepts a proxy pasted as a single string: `scheme://user:pass@host:port`, `user:pass@host:port`, `host:port`, or `host:port:user:pass`
-- Turns the proxy on and off with a single toggle (or the `Alt+Shift+P` keyboard shortcut)
+- Accepts a proxy pasted as a single string: `scheme://user:pass@host:port`, `user:pass@host:port`, `host:port`, or `host:port:user:pass` (special password characters like `@`, `:`, `/`, `?`, `#`, `%` work without manual encoding)
+- Turns the proxy on and off with a single toggle (or the `Alt+Shift+P` keyboard shortcut) and switches to a new proxy in one click while active
 - Reconnects the proxy automatically after a browser restart if it was on
 - Always connects to local addresses (`localhost`, `127.0.0.1`, `<local>`) directly, without the proxy
+- Keeps Incognito tabs working when **Allow in Incognito** is off for authenticated proxies (`regular_only` scope)
 - Answers proxy authentication challenges only for the configured proxy, and turns the proxy off after a rejected login
-- Stores the proxy and its password locally on the user's device; **Forget saved data** removes everything
+- Stores the proxy and its password locally on the user's device; **Forget saved data** removes the saved proxy and password
 
 ## What the extension does not do
 
@@ -53,7 +54,7 @@ These permissions are not used to collect browsing history or transmit user data
 - No remote code
 - Proxy credentials stay on the device only
 - The password is stored locally in the Chrome profile so the proxy can reconnect after a browser restart
-- The user can delete all saved data with **Forget saved data**
+- The user can delete the saved proxy and password with **Forget saved data**
 
 See [PRIVACY.md](PRIVACY.md).
 
@@ -75,6 +76,7 @@ The user confirms that they:
 - Credentials are sent only to the configured proxy (matched by port), never to websites
 - If another extension or a policy takes over Chrome's proxy settings, the proxy turns off and credentials are no
   longer sent
+- For authenticated proxies, Incognito tabs require enabling **Allow in Incognito** on `chrome://extensions`; otherwise the proxy applies to regular windows only (`regular_only`)
 - The extension makes no network requests of its own
 
 ## Build instructions

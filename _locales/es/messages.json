@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Proxy Switcher"
+  },
+  "extDescription": {
+    "message": "Selector de proxy para Chrome compatible con proxies HTTP y HTTPS proporcionados por el usuario."
+  },
+  "toggleCommand": {
+    "message": "Activar o desactivar el proxy"
+  }
+}

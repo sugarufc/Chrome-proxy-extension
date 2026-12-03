@@ -21,6 +21,7 @@ copy_path() {
 }
 
 for path in \
+  _locales \
   manifest.json \
   background.js \
   shared.js \

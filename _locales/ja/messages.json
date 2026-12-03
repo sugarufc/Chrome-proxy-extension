@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Proxy Switcher"
+  },
+  "extDescription": {
+    "message": "ユーザーが用意した HTTP および HTTPS プロキシを設定できる Chrome 用プロキシスイッチャー。"
+  },
+  "toggleCommand": {
+    "message": "プロキシのオン／オフを切り替え"
+  }
+}

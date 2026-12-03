@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Proxy Switcher"
+  },
+  "extDescription": {
+    "message": "Trình chuyển đổi proxy Chrome dành cho proxy HTTP và HTTPS do người dùng tự cung cấp."
+  },
+  "toggleCommand": {
+    "message": "Bật hoặc tắt proxy"
+  }
+}

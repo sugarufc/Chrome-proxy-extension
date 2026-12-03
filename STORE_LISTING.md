@@ -10,20 +10,21 @@ Configure Chrome to use your own HTTP or HTTPS proxy.
 
 ## Full description
 
-For version 4.1.0 and later. Paste the block below into the store as is (plain text, `•` bullets).
+For version 4.2.0 and later. Paste the block below into the store as is (plain text, `•` bullets).
 
 ```text
 Proxy Switcher is a single-purpose Chrome extension for applying a user-provided proxy configuration inside Chrome.
 
 What it does:
-• Accepts your proxy as a single string: scheme://user:pass@host:port, user:pass@host:port, host:port, or host:port:user:pass
-• Turns the proxy on and off with one toggle or the Alt+Shift+P keyboard shortcut
+• Accepts your proxy as a single string: scheme://user:pass@host:port, user:pass@host:port, host:port, or host:port:user:pass (including special characters in passwords)
+• Turns the proxy on and off with one toggle or the Alt+Shift+P keyboard shortcut, and switches to a new proxy in one click
 • Reconnects the proxy automatically after a browser restart if it was on
 • Always connects local addresses (localhost, 127.0.0.1) directly
 • Sends your proxy login only to your proxy, never to websites
+• Avoids breaking Incognito tabs when "Allow in Incognito" is off for authenticated proxies
 • Turns the proxy off and shows "!" on its icon if the login is rejected or another extension takes over Chrome's proxy settings
 • Follows your system's light or dark theme
-• Stores the proxy and its password locally on your device, unencrypted; "Forget saved data" removes everything. Do not use on shared computers.
+• Stores the proxy and its password locally on your device, unencrypted; "Forget saved data" removes the saved proxy and password. Do not use on shared computers.
 
 What it does not do:
 • It does not provide proxy servers
@@ -103,14 +104,14 @@ The developer does not receive, transmit, sell, or store this data on external s
 
 Publish `PRIVACY.md` at a public URL and link it in the store listing before submission.
 
-- Privacy policy URL: https://github.com/sugarufc/Chrome-proxy-extension/blob/main/PRIVACY.md
+- Privacy policy URL: https://sugarufc.github.io/Chrome-proxy-extension/privacy.html
 
 ## Support / contact
 
 Before publishing, you may replace this with a dedicated support inbox or privacy-policy domain.
 
 - Support email: aslan5775@gmail.com
-- Privacy policy URL: https://github.com/sugarufc/Chrome-proxy-extension/blob/main/PRIVACY.md
+- Privacy policy URL: https://sugarufc.github.io/Chrome-proxy-extension/privacy.html
 - Repository: https://github.com/sugarufc/Chrome-proxy-extension
 
 ## Disclaimer for store listing
@@ -119,12 +120,12 @@ This extension only configures Chrome to use the proxy you provide. It does not 
 
 ## Store graphics
 
-All images show the current 4.0 popup.
+All images show the current 4.2 popup.
 
 | Asset            | File                                               | Size     | Use in Chrome Web Store |
 | ---------------- | -------------------------------------------------- | -------- | ----------------------- |
 | Overview         | `store-assets/screenshot-1-overview-1280x800.png`  | 1280×800 | Screenshot #1           |
-| Connected        | `store-assets/screenshot-2-connected-1280x800.png` | 1280×800 | Screenshot #2           |
+| On               | `store-assets/screenshot-2-connected-1280x800.png` | 1280×800 | Screenshot #2           |
 | Disclaimer       | `store-assets/screenshot-disclaimer-1280x800.png`  | 1280×800 | Screenshot #3           |
 | Marquee promo    | `store-assets/promo-marquee-1400x560.png`          | 1400×560 | Marquee promo tile      |
 | Small promo tile | `store-assets/promo-small-440x280.png`             | 440×280  | Small promo tile        |
@@ -132,7 +133,7 @@ All images show the current 4.0 popup.
 ## Screenshot captions
 
 1. Overview — Paste a proxy, flip the switch. HTTP and HTTPS, reconnects after a browser restart.
-2. Connected — The status line shows the proxy in use; the toggle turns it off again.
+2. On — The status pill shows the active proxy; click the toggle to turn it off or Switch to change on the fly.
 3. Disclaimer — Review the disclaimer and user responsibility notice before first use.
 
 ## Prohibited marketing phrases
