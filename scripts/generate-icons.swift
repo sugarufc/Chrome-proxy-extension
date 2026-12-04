@@ -47,8 +47,9 @@ func renderBrandIcon(size: Int) throws -> CGContext {
   let scale = CGFloat(size) / 128.0
   ctx.scaleBy(x: scale, y: scale)
 
-  let squircleRect = CGRect(x: 6, y: 6, width: 116, height: 116)
-  let squirclePath = CGPath(roundedRect: squircleRect, cornerWidth: 28, cornerHeight: 28, transform: nil)
+  // Background squircle (#3B82F6 -> #1D4ED8).
+  let squircleRect = CGRect(x: 4, y: 4, width: 120, height: 120)
+  let squirclePath = CGPath(roundedRect: squircleRect, cornerWidth: 30, cornerHeight: 30, transform: nil)
 
   ctx.saveGState()
   ctx.addPath(squirclePath)
@@ -58,78 +59,58 @@ func renderBrandIcon(size: Int) throws -> CGContext {
      let gradient = CGGradient(
        colorsSpace: colorSpace,
        colors: [
-         color(0.118, 0.227, 0.541), // #1E3A8A
-         color(0.082, 0.369, 0.937), // #155EEF
-         color(0.145, 0.388, 0.922), // #2563EB
-       ] as CFArray,
-       locations: [0.0, 0.5, 1.0]
-     ) {
-    ctx.drawLinearGradient(
-      gradient,
-      start: CGPoint(x: 6, y: 6),
-      end: CGPoint(x: 122, y: 122),
-      options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]
-    )
-  }
-
-  if let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
-     let glow = CGGradient(
-       colorsSpace: colorSpace,
-       colors: [
-         color(1, 1, 1, 0.22),
-         color(1, 1, 1, 0.0),
+         color(0.231, 0.510, 0.965), // #3B82F6
+         color(0.114, 0.306, 0.847), // #1D4ED8
        ] as CFArray,
        locations: [0.0, 1.0]
      ) {
-    ctx.drawRadialGradient(
-      glow,
-      startCenter: CGPoint(x: 38, y: 32),
-      startRadius: 0,
-      endCenter: CGPoint(x: 38, y: 32),
-      endRadius: 85,
-      options: [.drawsAfterEndLocation]
+    ctx.drawLinearGradient(
+      gradient,
+      start: CGPoint(x: 4, y: 4),
+      end: CGPoint(x: 124, y: 124),
+      options: []
     )
   }
   ctx.restoreGState()
 
-  // Subtle top-edge inner highlight.
-  let highlightRect = CGRect(x: 6.75, y: 6.75, width: 114.5, height: 114.5)
-  let highlightPath = CGPath(roundedRect: highlightRect, cornerWidth: 27.25, cornerHeight: 27.25, transform: nil)
-  ctx.addPath(highlightPath)
-  ctx.setStrokeColor(color(1, 1, 1, 0.24))
-  ctx.setLineWidth(1.5)
-  ctx.strokePath()
-
-  // Minimalist Globe with pill cutout.
-  ctx.saveGState()
-  let clipPath = CGMutablePath()
-  clipPath.addRect(CGRect(x: 0, y: 0, width: 128, height: 128))
-  clipPath.addRoundedRect(in: CGRect(x: 47, y: 61, width: 64, height: 42), cornerWidth: 21, cornerHeight: 21)
-  ctx.addPath(clipPath)
-  ctx.clip(using: .evenOdd)
-
-  ctx.setStrokeColor(color(1, 1, 1))
-  ctx.setLineWidth(size == 16 ? 7.2 : 5.6)
-  ctx.strokeEllipse(in: CGRect(x: 24, y: 24, width: 64, height: 64))
-  ctx.strokeEllipse(in: CGRect(x: 41, y: 24, width: 30, height: 64))
-  ctx.move(to: CGPoint(x: 24, y: 56))
-  ctx.addLine(to: CGPoint(x: 88, y: 56))
-  ctx.strokePath()
-  ctx.restoreGState()
-
-  // Active green toggle pill (#22C55E) + crisp white knob.
-  let pillPath = CGPath(
-    roundedRect: CGRect(x: 52, y: 66, width: 54, height: 32),
-    cornerWidth: 16,
-    cornerHeight: 16,
+  // Active green switch track (#22C55E).
+  let trackPath = CGPath(
+    roundedRect: CGRect(x: 14, y: 36, width: 100, height: 56),
+    cornerWidth: 28,
+    cornerHeight: 28,
     transform: nil
   )
-  ctx.addPath(pillPath)
+  ctx.addPath(trackPath)
   ctx.setFillColor(color(0.133, 0.773, 0.369))
   ctx.fillPath()
 
+  // White knob on the right ("on") with blue globe inside (#1D4ED8).
+  let center = CGPoint(x: 86, y: 64)
+  let knobRadius: CGFloat = 22
   ctx.setFillColor(color(1, 1, 1))
-  ctx.fillEllipse(in: CGRect(x: 79, y: 71, width: 22, height: 22))
+  ctx.fillEllipse(
+    in: CGRect(x: center.x - knobRadius, y: center.y - knobRadius, width: knobRadius * 2, height: knobRadius * 2)
+  )
+
+  if size > 16 {
+    let globeRadius: CGFloat = 14
+    ctx.setStrokeColor(color(0.114, 0.306, 0.847))
+    ctx.setLineWidth(size <= 32 ? 4.4 : 3.6)
+    ctx.strokeEllipse(
+      in: CGRect(x: center.x - globeRadius, y: center.y - globeRadius, width: globeRadius * 2, height: globeRadius * 2)
+    )
+    ctx.strokeEllipse(
+      in: CGRect(
+        x: center.x - globeRadius * 0.45,
+        y: center.y - globeRadius,
+        width: globeRadius * 0.9,
+        height: globeRadius * 2
+      )
+    )
+    ctx.move(to: CGPoint(x: center.x - globeRadius, y: center.y))
+    ctx.addLine(to: CGPoint(x: center.x + globeRadius, y: center.y))
+    ctx.strokePath()
+  }
 
   return ctx
 }

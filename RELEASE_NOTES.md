@@ -1,8 +1,13 @@
 # Release Notes
 
-## 4.2.0
+## 4.2.1
 
 **Release date:** not released yet
+
+- **Updated logo:** unified extension mark combining the active toggle switch and globe knob at crisp `16/32/48/128`
+  vector sizes, with refreshed store banners and overview screenshot.
+
+## 4.2.0
 
 - **Smarter input:** passwords with `@`, `:`, `/`, `?`, `#`, or `%` work directly in `scheme://user:pass@host:port`
   and `user:pass@host:port` without manual URL-encoding; empty passwords like `token:@host:port`, surrounding quotes,
