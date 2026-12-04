@@ -42,12 +42,17 @@ func savePNG(_ ctx: CGContext, to path: String) throws {
   try data.write(to: URL(fileURLWithPath: path))
 }
 
-func renderBrandIcon(size: Int) throws -> CGContext {
+func renderSwitchLogo(size: Int, isOn: Bool) throws -> CGContext {
   let ctx = try makeContext(size: size)
   let scale = CGFloat(size) / 128.0
   ctx.scaleBy(x: scale, y: scale)
 
-  // Background squircle (#3B82F6 -> #1D4ED8).
+  let bgTop = isOn ? color(0.231, 0.510, 0.965) : color(0.580, 0.639, 0.722) // #3B82F6 : #94A3B8
+  let bgBot = isOn ? color(0.114, 0.306, 0.847) : color(0.392, 0.455, 0.545) // #1D4ED8 : #64748B
+  let trackFill = isOn ? color(0.133, 0.773, 0.369) : color(0.200, 0.255, 0.333, 0.55) // #22C55E : #334155@55%
+  let globeStroke = isOn ? color(0.114, 0.306, 0.847) : color(0.278, 0.333, 0.412) // #1D4ED8 : #475569
+  let knobX: CGFloat = isOn ? 86 : 42
+
   let squircleRect = CGRect(x: 4, y: 4, width: 120, height: 120)
   let squirclePath = CGPath(roundedRect: squircleRect, cornerWidth: 30, cornerHeight: 30, transform: nil)
 
@@ -58,10 +63,7 @@ func renderBrandIcon(size: Int) throws -> CGContext {
   if let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
      let gradient = CGGradient(
        colorsSpace: colorSpace,
-       colors: [
-         color(0.231, 0.510, 0.965), // #3B82F6
-         color(0.114, 0.306, 0.847), // #1D4ED8
-       ] as CFArray,
+       colors: [bgTop, bgBot] as CFArray,
        locations: [0.0, 1.0]
      ) {
     ctx.drawLinearGradient(
@@ -73,7 +75,6 @@ func renderBrandIcon(size: Int) throws -> CGContext {
   }
   ctx.restoreGState()
 
-  // Active green switch track (#22C55E).
   let trackPath = CGPath(
     roundedRect: CGRect(x: 14, y: 36, width: 100, height: 56),
     cornerWidth: 28,
@@ -81,11 +82,10 @@ func renderBrandIcon(size: Int) throws -> CGContext {
     transform: nil
   )
   ctx.addPath(trackPath)
-  ctx.setFillColor(color(0.133, 0.773, 0.369))
+  ctx.setFillColor(trackFill)
   ctx.fillPath()
 
-  // White knob on the right ("on") with blue globe inside (#1D4ED8).
-  let center = CGPoint(x: 86, y: 64)
+  let center = CGPoint(x: knobX, y: 64)
   let knobRadius: CGFloat = 22
   ctx.setFillColor(color(1, 1, 1))
   ctx.fillEllipse(
@@ -94,7 +94,7 @@ func renderBrandIcon(size: Int) throws -> CGContext {
 
   if size > 16 {
     let globeRadius: CGFloat = 14
-    ctx.setStrokeColor(color(0.114, 0.306, 0.847))
+    ctx.setStrokeColor(globeStroke)
     ctx.setLineWidth(size <= 32 ? 4.4 : 3.6)
     ctx.strokeEllipse(
       in: CGRect(x: center.x - globeRadius, y: center.y - globeRadius, width: globeRadius * 2, height: globeRadius * 2)
@@ -115,47 +115,16 @@ func renderBrandIcon(size: Int) throws -> CGContext {
   return ctx
 }
 
+func renderBrandIcon(size: Int) throws -> CGContext {
+  try renderSwitchLogo(size: size, isOn: true)
+}
+
 func renderOffIcon(size: Int) throws -> CGContext {
-  let ctx = try makeContext(size: size)
-  let scale = CGFloat(size) / 32.0
-  ctx.scaleBy(x: scale, y: scale)
-
-  let slate = color(0.471, 0.490, 0.525) // #787D86
-  let pillRect = size == 16 ? CGRect(x: 2.0, y: 8.0, width: 28.0, height: 16.0) : CGRect(x: 2.5, y: 7.5, width: 27.0, height: 17.0)
-  let corner: CGFloat = size == 16 ? 8.0 : 8.5
-  let pillPath = CGPath(roundedRect: pillRect, cornerWidth: corner, cornerHeight: corner, transform: nil)
-
-  ctx.addPath(pillPath)
-  ctx.setStrokeColor(slate)
-  ctx.setLineWidth(size == 16 ? 2.8 : 2.6)
-  ctx.strokePath()
-
-  let r: CGFloat = size == 16 ? 4.4 : 5.0
-  ctx.setFillColor(slate)
-  ctx.fillEllipse(in: CGRect(x: 11.0 - r, y: 16.0 - r, width: r * 2, height: r * 2))
-
-  return ctx
+  try renderSwitchLogo(size: size, isOn: false)
 }
 
 func renderOnIcon(size: Int) throws -> CGContext {
-  let ctx = try makeContext(size: size)
-  let scale = CGFloat(size) / 32.0
-  ctx.scaleBy(x: scale, y: scale)
-
-  let pillPath = CGPath(
-    roundedRect: CGRect(x: 2.0, y: 7.0, width: 28.0, height: 18.0),
-    cornerWidth: 9.0,
-    cornerHeight: 9.0,
-    transform: nil
-  )
-  ctx.addPath(pillPath)
-  ctx.setFillColor(color(0.133, 0.773, 0.369)) // #22C55E
-  ctx.fillPath()
-
-  ctx.setFillColor(color(1, 1, 1))
-  ctx.fillEllipse(in: CGRect(x: 15.0, y: 10.0, width: 12.0, height: 12.0))
-
-  return ctx
+  try renderSwitchLogo(size: size, isOn: true)
 }
 
 let args = CommandLine.arguments

@@ -4,8 +4,9 @@
 
 **Release date:** not released yet
 
-- **Updated logo:** unified extension mark combining the active toggle switch and globe knob at crisp `16/32/48/128`
-  vector sizes, with refreshed store banners and overview screenshot.
+- **Updated logo & toolbar icons:** unified extension mark combining the toggle switch and globe knob across both the
+  store icon and Chrome toolbar states (slate-left when off, blue-green-right when on) at crisp `16/32/48/128` vector
+  sizes, with refreshed store banners and overview screenshot.
 
 ## 4.2.0
 
