@@ -7,5 +7,137 @@
   },
   "toggleCommand": {
     "message": "Nyalakan atau matikan proxy"
+  },
+  "subtitle": {
+    "message": "Tempel alamat proxy lalu aktifkan."
+  },
+  "before": {
+    "message": "Sebelum melanjutkan"
+  },
+  "policy": {
+    "message": "Ekstensi ini mengatur proxy Anda di Chrome. Ekstensi tidak menyediakan server, VPN, anonimitas, atau akses ke layanan terbatas. Patuhi hukum, ketentuan situs, dan aturan penyedia."
+  },
+  "storage": {
+    "message": "Chrome menyimpan alamat dan sandi secara lokal tanpa enkripsi untuk menyambung kembali. Hindari perangkat bersama. Menghapus data akan menghapus salinan ekstensi. Tutup Chrome sepenuhnya untuk menghapus cache login."
+  },
+  "agree": {
+    "message": "Saya mengerti"
+  },
+  "accept": {
+    "message": "Lanjutkan"
+  },
+  "on": {
+    "message": "Aktif"
+  },
+  "off": {
+    "message": "Nonaktif"
+  },
+  "proxyLabel": {
+    "message": "Proxy"
+  },
+  "show": {
+    "message": "Tampilkan sandi"
+  },
+  "hide": {
+    "message": "Sembunyikan sandi"
+  },
+  "clear": {
+    "message": "Kosongkan kolom"
+  },
+  "switchProxy": {
+    "message": "Ganti"
+  },
+  "formats": {
+    "message": "HTTP atau HTTPS"
+  },
+  "privateNotice": {
+    "message": "Nonaktif dalam mode samaran. Aktifkan “Izinkan dalam mode samaran”."
+  },
+  "forget": {
+    "message": "Hapus data tersimpan"
+  },
+  "confirm": {
+    "message": "Klik lagi untuk menghapus"
+  },
+  "shortcut": {
+    "message": "Ubah pintasan di chrome://extensions/shortcuts"
+  },
+  "version": {
+    "message": "Versi"
+  },
+  "copy": {
+    "message": "Salin alamat"
+  },
+  "copied": {
+    "message": "Disalin"
+  },
+  "copyFail": {
+    "message": "Tidak dapat menyalin alamat."
+  },
+  "busy": {
+    "message": "Menerapkan…"
+  },
+  "cache": {
+    "message": "Chrome mungkin memakai akun lama. Tutup Chrome sepenuhnya dan buka lagi sebelum mengganti akun."
+  },
+  "restored": {
+    "message": "Proxy baru tidak tersedia. Proxy sebelumnya dipulihkan."
+  },
+  "authFail": {
+    "message": "Autentikasi gagal. Proxy dinonaktifkan."
+  },
+  "controlLost": {
+    "message": "Ekstensi lain atau kebijakan mengambil alih. Proxy dinonaktifkan."
+  },
+  "timeout": {
+    "message": "Chrome tidak merespons. Coba lagi."
+  },
+  "manage": {
+    "message": "Proxy dikelola ekstensi lain atau kebijakan."
+  },
+  "disclaimer": {
+    "message": "Setujui ketentuan terlebih dahulu."
+  },
+  "unknown": {
+    "message": "Perintah tidak dikenal."
+  },
+  "generic": {
+    "message": "Terjadi kesalahan. Coba lagi."
+  },
+  "scheme": {
+    "message": "Hanya HTTP dan HTTPS yang didukung."
+  },
+  "ambiguous": {
+    "message": "Alamat ambigu. Gunakan scheme://user:pass@host:port dan enkode karakter khusus."
+  },
+  "encoding": {
+    "message": "Periksa karakter khusus pada data login."
+  },
+  "host": {
+    "message": "Masukkan alamat server."
+  },
+  "port": {
+    "message": "Masukkan port dari 1 hingga 65535."
+  },
+  "path": {
+    "message": "Hapus jalur, kueri, dan fragmen."
+  },
+  "pair": {
+    "message": "Pisahkan nama pengguna dan sandi dengan titik dua."
+  },
+  "invalid": {
+    "message": "Periksa alamat, port, dan data login."
+  },
+  "empty": {
+    "message": "Tempel alamat proxy."
+  },
+  "oneLine": {
+    "message": "Tempel satu proxy dalam satu baris tanpa tab."
+  },
+  "restoreFailed": {
+    "message": "Penggantian dan pemulihan proxy gagal."
+  },
+  "editMasked": {
+    "message": "Tampilkan sandi untuk mengedit atau tempel proxy baru."
   }
 }

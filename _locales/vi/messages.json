@@ -7,5 +7,137 @@
   },
   "toggleCommand": {
     "message": "Bật hoặc tắt proxy"
+  },
+  "subtitle": {
+    "message": "Dán địa chỉ proxy rồi bật công tắc."
+  },
+  "before": {
+    "message": "Trước khi tiếp tục"
+  },
+  "policy": {
+    "message": "Tiện ích chỉ thiết lập proxy của bạn trong Chrome. Tiện ích không cung cấp máy chủ, VPN, tính ẩn danh hoặc quyền truy cập dịch vụ bị hạn chế. Hãy tuân thủ pháp luật, điều khoản trang web và quy định của nhà cung cấp."
+  },
+  "storage": {
+    "message": "Chrome lưu địa chỉ và mật khẩu cục bộ, không mã hóa để tự kết nối lại. Tránh dùng thiết bị chung. Xóa dữ liệu sẽ xóa bản lưu của tiện ích. Thoát hẳn Chrome để xóa bộ nhớ đệm đăng nhập."
+  },
+  "agree": {
+    "message": "Tôi đã hiểu"
+  },
+  "accept": {
+    "message": "Tiếp tục"
+  },
+  "on": {
+    "message": "Bật"
+  },
+  "off": {
+    "message": "Tắt"
+  },
+  "proxyLabel": {
+    "message": "Proxy"
+  },
+  "show": {
+    "message": "Hiện mật khẩu"
+  },
+  "hide": {
+    "message": "Ẩn mật khẩu"
+  },
+  "clear": {
+    "message": "Xóa nội dung"
+  },
+  "switchProxy": {
+    "message": "Đổi"
+  },
+  "formats": {
+    "message": "HTTP hoặc HTTPS"
+  },
+  "privateNotice": {
+    "message": "Đã tắt trong chế độ ẩn danh. Bật “Cho phép ở chế độ ẩn danh”."
+  },
+  "forget": {
+    "message": "Xóa dữ liệu đã lưu"
+  },
+  "confirm": {
+    "message": "Nhấn lại để xác nhận"
+  },
+  "shortcut": {
+    "message": "Đổi phím tắt tại chrome://extensions/shortcuts"
+  },
+  "version": {
+    "message": "Phiên bản"
+  },
+  "copy": {
+    "message": "Sao chép địa chỉ"
+  },
+  "copied": {
+    "message": "Đã sao chép"
+  },
+  "copyFail": {
+    "message": "Không sao chép được."
+  },
+  "busy": {
+    "message": "Đang áp dụng…"
+  },
+  "cache": {
+    "message": "Chrome có thể dùng tài khoản cũ. Thoát hẳn và mở lại Chrome trước khi đổi tài khoản."
+  },
+  "restored": {
+    "message": "Proxy mới không khả dụng. Đã khôi phục proxy trước."
+  },
+  "authFail": {
+    "message": "Xác thực thất bại. Đã tắt proxy."
+  },
+  "controlLost": {
+    "message": "Tiện ích khác hoặc chính sách đã thay đổi cài đặt. Đã tắt proxy."
+  },
+  "timeout": {
+    "message": "Chrome phản hồi quá chậm. Hãy thử lại."
+  },
+  "manage": {
+    "message": "Tiện ích khác hoặc chính sách đang quản lý proxy."
+  },
+  "disclaimer": {
+    "message": "Vui lòng chấp nhận điều khoản trước."
+  },
+  "unknown": {
+    "message": "Lệnh không xác định."
+  },
+  "generic": {
+    "message": "Đã xảy ra lỗi. Hãy thử lại."
+  },
+  "scheme": {
+    "message": "Chỉ hỗ trợ HTTP và HTTPS."
+  },
+  "ambiguous": {
+    "message": "Địa chỉ không rõ ràng. Dùng scheme://user:pass@host:port và mã hóa ký tự đặc biệt."
+  },
+  "encoding": {
+    "message": "Kiểm tra ký tự đặc biệt trong thông tin đăng nhập."
+  },
+  "host": {
+    "message": "Nhập địa chỉ máy chủ."
+  },
+  "port": {
+    "message": "Nhập cổng từ 1 đến 65535."
+  },
+  "path": {
+    "message": "Bỏ đường dẫn, truy vấn và phân đoạn."
+  },
+  "pair": {
+    "message": "Dùng dấu hai chấm giữa tên và mật khẩu."
+  },
+  "invalid": {
+    "message": "Kiểm tra địa chỉ, cổng và thông tin đăng nhập."
+  },
+  "empty": {
+    "message": "Dán địa chỉ proxy."
+  },
+  "oneLine": {
+    "message": "Dán một proxy trên một dòng, không có tab."
+  },
+  "restoreFailed": {
+    "message": "Không đổi được và không thể khôi phục proxy cũ."
+  },
+  "editMasked": {
+    "message": "Hiện mật khẩu để sửa hoặc dán proxy mới."
   }
 }

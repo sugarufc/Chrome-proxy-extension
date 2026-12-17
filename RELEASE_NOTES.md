@@ -1,5 +1,15 @@
 # Release Notes
 
+## 4.3.0
+
+**Release date:** not released yet
+
+- **Switch recovery:** restores the previous proxy on an explicit proxy connection failure or rejected login during the first 25 seconds of a switch, before a qualifying network response. No background probes.
+- **Authentication:** verifies the configured endpoint and Chrome ownership, blocks known cached-login conflicts and keeps retry limits during bursts. Fully restart Chrome before changing accounts on the same server.
+- **Performance:** shares concurrent checks and storage reads, avoids duplicate toolbar updates and limits waits for Chrome APIs.
+- **Popup:** localized controls and errors in 12 languages, masked passwords and tokens, explicit reveal, active host copy and progress feedback.
+- **Input:** rejects ambiguous address suffixes, multiline pastes and copied masks. Percent-encode reserved characters in ambiguous credentials.
+
 ## 4.2.1
 
 **Release date:** not released yet

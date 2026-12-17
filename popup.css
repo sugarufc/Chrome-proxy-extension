@@ -270,11 +270,13 @@ h2 {
 
 .helper-text code {
   font-size: 11px;
+  white-space: nowrap;
 }
 
 .field {
   display: grid;
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
 }
 
 label {
@@ -318,16 +320,23 @@ input {
 }
 
 #proxyInput.has-clear {
-  padding-right: 32px;
+  padding-right: 64px;
+}
+
+#revealButton {
+  right: 34px;
 }
 
 .clear-button {
   position: absolute;
   top: 50%;
-  right: 7px;
+  right: 6px;
   transform: translateY(-50%);
-  width: 22px;
-  height: 22px;
+}
+
+.tool {
+  width: 26px;
+  height: 26px;
   border: none;
   border-radius: 50%;
   background: transparent;
@@ -341,12 +350,64 @@ input {
   padding: 0;
 }
 
-.clear-button:hover {
+.tool svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.eye-off,
+.revealed .eye,
+.check-icon,
+.copied .copy-icon {
+  display: none;
+}
+
+.revealed .eye-off,
+.copied .check-icon {
+  display: inline;
+}
+
+.copy {
+  flex: none;
+  margin: -5px -5px -5px auto;
+  color: var(--text-muted);
+}
+.copied {
+  color: var(--text);
+}
+
+.dot-busy {
+  background: transparent;
+  border: 2px solid var(--accent);
+  border-top-color: transparent;
+  animation: rotate 0.75s linear infinite;
+}
+
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot-busy {
+    animation: none;
+  }
+  .switch-track,
+  .switch-track::after {
+    transition: none;
+  }
+}
+
+.tool:hover {
   background: var(--clear-hover);
   color: var(--text);
 }
 
-.clear-button:focus-visible {
+.tool:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
@@ -381,6 +442,7 @@ input:focus {
 .error-message {
   margin: 0 0 10px;
   color: var(--error);
+  overflow-wrap: anywhere;
   font-size: 12px;
   letter-spacing: 0;
   line-height: 1.35;
@@ -428,6 +490,7 @@ input:focus {
 
 .shortcut-hint {
   color: var(--text-faint);
+  white-space: nowrap;
   font-size: 11px;
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
 }
@@ -435,7 +498,7 @@ input:focus {
 .version-label {
   margin: 3px 0 0;
   color: var(--text-faint);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.2;
   text-align: center;
 }

@@ -46,7 +46,8 @@ test("parseProxyUrl decodes URL-encoded and raw special password characters with
   assert.equal(parseProxyUrl("http://user:pa%40ss%3Aword%2Fok%23x%3Fy@example.com:8080").password, "pa@ss:word/ok#x?y");
   assert.equal(parseProxyUrl("http://user:pa@ss@example.com:8080").password, "pa@ss");
   assert.equal(parseProxyUrl("http://user:pa:ss@example.com:8080").password, "pa:ss");
-  assert.equal(parseProxyUrl("http://user:pa@ss:1/ok?x#y@example.com:8080").password, "pa@ss:1/ok?x#y");
+  assert.equal(parseProxyUrl("http://user:pa@ss:one/ok?x#y@example.com:8080").password, "pa@ss:one/ok?x#y");
+  assert.equal(parseProxyUrl("http://user:pa%40ss:1/ok?x#y@example.com:8080").password, "pa@ss:1/ok?x#y");
   assert.equal(parseProxyUrl("http://user:100%ok@example.com:8080").password, "100%ok");
   assert.deepEqual(plain(parseProxyUrl("http://api-token:@example.com:8080")), {
     scheme: "http",
@@ -200,4 +201,32 @@ test("buildProxyConfig routes everything through one proxy except local addresse
       bypassList: ["localhost", "127.0.0.1", "<local>"],
     },
   });
+});
+
+test("ambiguous addresses and missing password separators give input errors", () => {
+  const { parseProxyInput } = shared();
+  assert.throws(() => parseProxyInput("user@proxy.example:8080"), /username and password/);
+  assert.throws(() => parseProxyInput("http://user:pass@proxy.example:8080/path@other.example:3128"), /Ambiguous/);
+});
+
+test("ambiguous credentials never silently redirect to a different proxy", () => {
+  const { parseProxyInput } = shared();
+  for (const input of [
+    "proxy.example:8080:user@example.org:12345",
+    "localhost:8080:user@example.org:12345",
+    "http://user:••••••@proxy.example:8080",
+    "http://proxy:8080?next=@other.example:3128",
+    "http://user:pa@ss:1/ok?x#y@example.com:8080",
+    "http://test:demo@proxy:8080/abc/path@other.example:3128",
+    "http://test:demo@proxy:8080\\@other.example:3128",
+    "http://proxy.example:8080/../",
+    "http://test:demo@proxy.example:8080?next=@other.example:3128",
+    "http://test:demo@proxy.example:8080#@other.example:3128",
+    "http://test:%0A@proxy.example:8080",
+    "http://test%00:demo@proxy.example:8080",
+    "http://proxy.example:8080/path@other.example:3128",
+  ]) {
+    assert.throws(() => parseProxyInput(input));
+  }
+  assert.equal(parseProxyInput("http://user%40example.org:12345@proxy.example:8080").host, "proxy.example");
 });

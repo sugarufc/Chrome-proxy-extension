@@ -7,5 +7,137 @@
   },
   "toggleCommand": {
     "message": "Turn the proxy on or off"
+  },
+  "subtitle": {
+    "message": "Paste a proxy, flip the switch."
+  },
+  "before": {
+    "message": "Before you continue"
+  },
+  "policy": {
+    "message": "This extension configures Chrome to use your proxy. It provides no servers, VPN, anonymity or access to restricted services. Follow applicable laws, website terms and your provider’s rules."
+  },
+  "storage": {
+    "message": "Chrome saves the proxy and password locally without encryption for automatic reconnection. Avoid shared devices. Forget saved data removes the extension’s copy. Fully quit Chrome to clear cached logins."
+  },
+  "agree": {
+    "message": "I understand"
+  },
+  "accept": {
+    "message": "Continue"
+  },
+  "on": {
+    "message": "On"
+  },
+  "off": {
+    "message": "Off"
+  },
+  "proxyLabel": {
+    "message": "Proxy"
+  },
+  "show": {
+    "message": "Show password"
+  },
+  "hide": {
+    "message": "Hide password"
+  },
+  "clear": {
+    "message": "Clear field"
+  },
+  "switchProxy": {
+    "message": "Switch"
+  },
+  "formats": {
+    "message": "HTTP or HTTPS"
+  },
+  "privateNotice": {
+    "message": "Off in Incognito. Enable “Allow in Incognito” to proxy private tabs."
+  },
+  "forget": {
+    "message": "Forget saved data"
+  },
+  "confirm": {
+    "message": "Click again to confirm"
+  },
+  "shortcut": {
+    "message": "Edit shortcut in chrome://extensions/shortcuts"
+  },
+  "version": {
+    "message": "Version"
+  },
+  "copy": {
+    "message": "Copy host"
+  },
+  "copied": {
+    "message": "Copied"
+  },
+  "copyFail": {
+    "message": "Could not copy the host."
+  },
+  "busy": {
+    "message": "Applying…"
+  },
+  "cache": {
+    "message": "Chrome may reuse the previous login. Fully quit and restart Chrome before changing accounts."
+  },
+  "restored": {
+    "message": "New proxy unavailable. Previous proxy restored."
+  },
+  "authFail": {
+    "message": "Proxy authentication failed. Proxy turned off."
+  },
+  "controlLost": {
+    "message": "Another extension or a policy took over Chrome's proxy settings. Proxy turned off."
+  },
+  "timeout": {
+    "message": "Chrome did not respond in time. Try again."
+  },
+  "manage": {
+    "message": "Another extension or a policy is managing Chrome's proxy settings."
+  },
+  "disclaimer": {
+    "message": "Accept the disclaimer first."
+  },
+  "unknown": {
+    "message": "Unknown command."
+  },
+  "generic": {
+    "message": "Something went wrong. Try again."
+  },
+  "scheme": {
+    "message": "Unsupported proxy scheme. This extension supports only HTTP and HTTPS."
+  },
+  "ambiguous": {
+    "message": "Ambiguous proxy address. Use scheme://user:pass@host:port and encode special characters."
+  },
+  "encoding": {
+    "message": "Invalid credentials. Check special characters."
+  },
+  "host": {
+    "message": "Proxy URL must include host."
+  },
+  "port": {
+    "message": "Proxy port must be a number from 1 to 65535."
+  },
+  "path": {
+    "message": "Proxy URL must not include path, query, or hash."
+  },
+  "pair": {
+    "message": "Proxy URL must include username and password."
+  },
+  "invalid": {
+    "message": "Invalid proxy URL. Check username, password, host, and port."
+  },
+  "empty": {
+    "message": "Paste a proxy address first."
+  },
+  "oneLine": {
+    "message": "Paste a single proxy on one line without tabs or line breaks."
+  },
+  "restoreFailed": {
+    "message": "Switch failed and the previous proxy could not be restored."
+  },
+  "editMasked": {
+    "message": "Reveal the password to edit it or paste a new proxy."
   }
 }

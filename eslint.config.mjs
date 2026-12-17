@@ -1,5 +1,7 @@
 const extensionGlobals = {
   chrome: "readonly",
+  crypto: "readonly",
+  TextEncoder: "readonly",
   clearTimeout: "readonly",
   globalThis: "readonly",
   setTimeout: "readonly",
@@ -37,7 +39,9 @@ export default [
   },
   {
     files: ["popup.js"],
-    languageOptions: { globals: { ...extensionGlobals, document: "readonly", ProxyShared: "readonly" } },
+    languageOptions: {
+      globals: { ...extensionGlobals, document: "readonly", navigator: "readonly", ProxyShared: "readonly" },
+    },
   },
   {
     files: ["tests/**/*.js"],

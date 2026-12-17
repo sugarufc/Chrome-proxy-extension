@@ -7,5 +7,137 @@
   },
   "toggleCommand": {
     "message": "Proxy ein- oder ausschalten"
+  },
+  "subtitle": {
+    "message": "Proxy einfügen und einschalten."
+  },
+  "before": {
+    "message": "Vor dem Start"
+  },
+  "policy": {
+    "message": "Die Erweiterung richtet Ihren Proxy in Chrome ein. Sie bietet keine Server, kein VPN, keine Anonymität und keinen Zugang zu gesperrten Diensten. Beachten Sie Gesetze und die Regeln von Websites und Anbietern."
+  },
+  "storage": {
+    "message": "Für die automatische Verbindung speichert Chrome Adresse und Passwort lokal unverschlüsselt. Vermeiden Sie gemeinsam genutzte Geräte. Löschen entfernt die Kopie der Erweiterung. Beenden Sie Chrome vollständig, um den Anmeldecache zu leeren."
+  },
+  "agree": {
+    "message": "Verstanden"
+  },
+  "accept": {
+    "message": "Weiter"
+  },
+  "on": {
+    "message": "Ein"
+  },
+  "off": {
+    "message": "Aus"
+  },
+  "proxyLabel": {
+    "message": "Proxy"
+  },
+  "show": {
+    "message": "Passwort anzeigen"
+  },
+  "hide": {
+    "message": "Passwort verbergen"
+  },
+  "clear": {
+    "message": "Feld leeren"
+  },
+  "switchProxy": {
+    "message": "Wechseln"
+  },
+  "formats": {
+    "message": "HTTP oder HTTPS"
+  },
+  "privateNotice": {
+    "message": "Im Inkognitomodus aus. Aktivieren Sie „Im Inkognitomodus zulassen“."
+  },
+  "forget": {
+    "message": "Daten löschen"
+  },
+  "confirm": {
+    "message": "Zum Löschen erneut klicken"
+  },
+  "shortcut": {
+    "message": "Tastenkürzel unter chrome://extensions/shortcuts ändern"
+  },
+  "version": {
+    "message": "Version"
+  },
+  "copy": {
+    "message": "Host kopieren"
+  },
+  "copied": {
+    "message": "Kopiert"
+  },
+  "copyFail": {
+    "message": "Kopieren fehlgeschlagen."
+  },
+  "busy": {
+    "message": "Wird angewendet…"
+  },
+  "cache": {
+    "message": "Chrome kann alte Anmeldedaten verwenden. Beenden und starten Sie Chrome vollständig neu, bevor Sie das Konto wechseln."
+  },
+  "restored": {
+    "message": "Neuer Proxy nicht erreichbar. Vorheriger Proxy wiederhergestellt."
+  },
+  "authFail": {
+    "message": "Anmeldung fehlgeschlagen. Proxy ausgeschaltet."
+  },
+  "controlLost": {
+    "message": "Andere Erweiterung oder Richtlinie hat die Kontrolle übernommen. Proxy aus."
+  },
+  "timeout": {
+    "message": "Chrome antwortet nicht. Erneut versuchen."
+  },
+  "manage": {
+    "message": "Eine andere Erweiterung oder Richtlinie verwaltet den Proxy."
+  },
+  "disclaimer": {
+    "message": "Stimmen Sie zuerst den Bedingungen zu."
+  },
+  "unknown": {
+    "message": "Unbekannter Befehl."
+  },
+  "generic": {
+    "message": "Fehler. Erneut versuchen."
+  },
+  "scheme": {
+    "message": "Nur HTTP und HTTPS werden unterstützt."
+  },
+  "ambiguous": {
+    "message": "Mehrdeutige Adresse. Verwenden Sie scheme://user:pass@host:port und kodieren Sie Sonderzeichen."
+  },
+  "encoding": {
+    "message": "Sonderzeichen in Anmeldedaten prüfen."
+  },
+  "host": {
+    "message": "Host angeben."
+  },
+  "port": {
+    "message": "Port zwischen 1 und 65535 angeben."
+  },
+  "path": {
+    "message": "Pfad, Abfrage und Fragment entfernen."
+  },
+  "pair": {
+    "message": "Benutzername und Passwort mit Doppelpunkt trennen."
+  },
+  "invalid": {
+    "message": "Adresse, Port und Anmeldedaten prüfen."
+  },
+  "empty": {
+    "message": "Proxy-Adresse einfügen."
+  },
+  "oneLine": {
+    "message": "Nur einen Proxy in einer Zeile ohne Tabulatoren einfügen."
+  },
+  "restoreFailed": {
+    "message": "Wechsel und Wiederherstellung fehlgeschlagen."
+  },
+  "editMasked": {
+    "message": "Passwort zum Bearbeiten anzeigen oder neuen Proxy einfügen."
   }
 }

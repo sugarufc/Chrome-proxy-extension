@@ -7,5 +7,137 @@
   },
   "toggleCommand": {
     "message": "开启或关闭代理"
+  },
+  "subtitle": {
+    "message": "粘贴代理地址，打开开关。"
+  },
+  "before": {
+    "message": "继续之前"
+  },
+  "policy": {
+    "message": "本扩展仅在 Chrome 中配置你提供的代理，不提供服务器、VPN、匿名服务或访问受限服务的途径。请遵守相关法律、网站条款和代理服务商的规定。"
+  },
+  "storage": {
+    "message": "为了自动重连，地址和密码会以未加密形式保存在本机 Chrome 配置中。请勿在共享设备上使用。删除数据会清除扩展保存的副本。要清除登录缓存，请完全退出 Chrome。"
+  },
+  "agree": {
+    "message": "我已了解"
+  },
+  "accept": {
+    "message": "继续"
+  },
+  "on": {
+    "message": "已开启"
+  },
+  "off": {
+    "message": "已关闭"
+  },
+  "proxyLabel": {
+    "message": "代理"
+  },
+  "show": {
+    "message": "显示密码"
+  },
+  "hide": {
+    "message": "隐藏密码"
+  },
+  "clear": {
+    "message": "清空输入框"
+  },
+  "switchProxy": {
+    "message": "切换"
+  },
+  "formats": {
+    "message": "HTTP 或 HTTPS"
+  },
+  "privateNotice": {
+    "message": "无痕模式下未启用。请开启“在无痕模式下启用”。"
+  },
+  "forget": {
+    "message": "删除已保存的数据"
+  },
+  "confirm": {
+    "message": "再次点击确认删除"
+  },
+  "shortcut": {
+    "message": "在 chrome://extensions/shortcuts 修改快捷键"
+  },
+  "version": {
+    "message": "版本"
+  },
+  "copy": {
+    "message": "复制主机地址"
+  },
+  "copied": {
+    "message": "已复制"
+  },
+  "copyFail": {
+    "message": "无法复制地址。"
+  },
+  "busy": {
+    "message": "正在应用…"
+  },
+  "cache": {
+    "message": "Chrome 可能会沿用之前的账号。切换账号前请完全退出并重启 Chrome。"
+  },
+  "restored": {
+    "message": "新代理不可用，已恢复原代理。"
+  },
+  "authFail": {
+    "message": "身份验证失败，代理已关闭。"
+  },
+  "controlLost": {
+    "message": "其他扩展或政策接管了设置，代理已关闭。"
+  },
+  "timeout": {
+    "message": "Chrome 响应超时，请重试。"
+  },
+  "manage": {
+    "message": "其他扩展或政策正在管理代理。"
+  },
+  "disclaimer": {
+    "message": "请先接受条款。"
+  },
+  "unknown": {
+    "message": "未知命令。"
+  },
+  "generic": {
+    "message": "出现错误，请重试。"
+  },
+  "scheme": {
+    "message": "仅支持 HTTP 和 HTTPS。"
+  },
+  "ambiguous": {
+    "message": "地址格式有歧义。请使用 scheme://user:pass@host:port 并对特殊字符进行编码。"
+  },
+  "encoding": {
+    "message": "请检查登录信息中的特殊字符。"
+  },
+  "host": {
+    "message": "请填写主机地址。"
+  },
+  "port": {
+    "message": "端口必须在 1 至 65535 之间。"
+  },
+  "path": {
+    "message": "请删除路径、查询参数和片段。"
+  },
+  "pair": {
+    "message": "请用冒号分隔用户名和密码。"
+  },
+  "invalid": {
+    "message": "请检查地址、端口、用户名和密码。"
+  },
+  "empty": {
+    "message": "请粘贴代理地址。"
+  },
+  "oneLine": {
+    "message": "请在一行中粘贴一个代理，不要包含制表符。"
+  },
+  "restoreFailed": {
+    "message": "切换失败，无法恢复原代理。"
+  },
+  "editMasked": {
+    "message": "请先显示密码再编辑，或粘贴新代理。"
   }
 }

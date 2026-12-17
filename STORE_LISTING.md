@@ -10,7 +10,7 @@ Configure Chrome to use your own HTTP or HTTPS proxy.
 
 ## Full description
 
-For version 4.2.0 and later. Paste the block below into the store as is (plain text, `•` bullets).
+For version 4.3.0. Paste the block below into the store as is (plain text, `•` bullets).
 
 ```text
 Proxy Switcher is a single-purpose Chrome extension for applying a user-provided proxy configuration inside Chrome.
@@ -22,7 +22,8 @@ What it does:
 • Always connects local addresses (localhost, 127.0.0.1) directly
 • Sends your proxy login only to your proxy, never to websites
 • Avoids breaking Incognito tabs when "Allow in Incognito" is off for authenticated proxies
-• Turns the proxy off and shows "!" on its icon if the login is rejected or another extension takes over Chrome's proxy settings
+• Can restore the previous server if a switch fails within 25 seconds, without sending any test requests
+• Warns about cached logins. Fully quit and reopen Chrome before changing accounts on the same proxy.
 • Follows your system's light or dark theme
 • Stores the proxy and its password locally on your device, unencrypted; "Forget saved data" removes the saved proxy and password. Do not use on shared computers.
 
@@ -58,7 +59,7 @@ Required to save proxy settings and locally stored credentials/preferences on th
 
 ### webRequest
 
-Required to handle proxy authentication challenges for the configured proxy.
+Required to handle proxy authentication challenges and briefly detect failed server switches on top-level navigations.
 
 ### webRequestAuthProvider
 
@@ -92,6 +93,7 @@ Use these answers in the Chrome Web Store developer dashboard.
 - proxy port
 - proxy username
 - proxy password (stored locally so the proxy can reconnect after a browser restart)
+- session-only hashed endpoint markers and salted login fingerprints to detect cached login conflicts
 
 The developer does not receive, transmit, sell, or store this data on external servers.
 
@@ -120,7 +122,7 @@ This extension only configures Chrome to use the proxy you provide. It does not 
 
 ## Store graphics
 
-All images show the current 4.2 popup.
+The images show the 4.2 popup. Refresh the screenshots before submitting 4.3.
 
 | Asset            | File                                               | Size     | Use in Chrome Web Store |
 | ---------------- | -------------------------------------------------- | -------- | ----------------------- |

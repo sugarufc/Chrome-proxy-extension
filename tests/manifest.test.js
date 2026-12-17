@@ -73,3 +73,13 @@ test("manifest declares the proxy toggle keyboard command", () => {
   assert.ok(manifest.commands && manifest.commands["toggle-proxy"]);
   assert.ok(manifest.commands["toggle-proxy"].suggested_key.default);
 });
+
+test("each locale contains the complete popup and error catalog", () => {
+  const keys = Object.keys(readJson("_locales/en/messages.json")).sort();
+  assert.ok(keys.includes("restored"));
+  for (const locale of REQUIRED_LOCALES) {
+    const catalog = readJson(path.join("_locales", locale, "messages.json"));
+    assert.deepEqual(Object.keys(catalog).sort(), keys, locale);
+    for (const key of keys) assert.ok(catalog[key].message.trim(), locale + " " + key);
+  }
+});

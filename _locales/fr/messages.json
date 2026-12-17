@@ -7,5 +7,137 @@
   },
   "toggleCommand": {
     "message": "Activer ou désactiver le proxy"
+  },
+  "subtitle": {
+    "message": "Collez le proxy et activez-le."
+  },
+  "before": {
+    "message": "Avant de continuer"
+  },
+  "policy": {
+    "message": "Cette extension configure votre proxy dans Chrome. Elle ne fournit ni serveur, ni VPN, ni anonymat, ni accès aux services restreints. Respectez les lois et les règles des sites et du fournisseur."
+  },
+  "storage": {
+    "message": "Pour la reconnexion, Chrome conserve l’adresse et le mot de passe en local sans chiffrement. Évitez les appareils partagés. La suppression efface la copie de l’extension. Quittez complètement Chrome pour vider le cache de connexion."
+  },
+  "agree": {
+    "message": "J’ai compris"
+  },
+  "accept": {
+    "message": "Continuer"
+  },
+  "on": {
+    "message": "Actif"
+  },
+  "off": {
+    "message": "Inactif"
+  },
+  "proxyLabel": {
+    "message": "Proxy"
+  },
+  "show": {
+    "message": "Afficher le mot de passe"
+  },
+  "hide": {
+    "message": "Masquer le mot de passe"
+  },
+  "clear": {
+    "message": "Vider le champ"
+  },
+  "switchProxy": {
+    "message": "Changer"
+  },
+  "formats": {
+    "message": "HTTP ou HTTPS"
+  },
+  "privateNotice": {
+    "message": "Désactivé en navigation privée. Activez « Autoriser en mode navigation privée »."
+  },
+  "forget": {
+    "message": "Effacer les données"
+  },
+  "confirm": {
+    "message": "Cliquez à nouveau pour effacer"
+  },
+  "shortcut": {
+    "message": "Modifier le raccourci dans chrome://extensions/shortcuts"
+  },
+  "version": {
+    "message": "Version"
+  },
+  "copy": {
+    "message": "Copier l’hôte"
+  },
+  "copied": {
+    "message": "Copié"
+  },
+  "copyFail": {
+    "message": "Copie impossible."
+  },
+  "busy": {
+    "message": "Application…"
+  },
+  "cache": {
+    "message": "Chrome peut réutiliser l’ancien compte. Quittez et relancez Chrome avant de changer de compte."
+  },
+  "restored": {
+    "message": "Nouveau proxy indisponible. Ancien proxy rétabli."
+  },
+  "authFail": {
+    "message": "Échec de l’authentification. Proxy désactivé."
+  },
+  "controlLost": {
+    "message": "Une extension ou une règle a pris le contrôle. Proxy désactivé."
+  },
+  "timeout": {
+    "message": "Chrome ne répond pas. Réessayez."
+  },
+  "manage": {
+    "message": "Une autre extension ou une règle gère le proxy."
+  },
+  "disclaimer": {
+    "message": "Acceptez d’abord les conditions."
+  },
+  "unknown": {
+    "message": "Commande inconnue."
+  },
+  "generic": {
+    "message": "Erreur. Réessayez."
+  },
+  "scheme": {
+    "message": "Seuls HTTP et HTTPS sont pris en charge."
+  },
+  "ambiguous": {
+    "message": "Adresse ambiguë. Utilisez scheme://user:pass@host:port et encodez les caractères spéciaux."
+  },
+  "encoding": {
+    "message": "Vérifiez les caractères spéciaux des identifiants."
+  },
+  "host": {
+    "message": "Indiquez l’hôte."
+  },
+  "port": {
+    "message": "Indiquez un port entre 1 et 65535."
+  },
+  "path": {
+    "message": "Retirez le chemin, les paramètres et le fragment."
+  },
+  "pair": {
+    "message": "Séparez l’identifiant et le mot de passe par deux-points."
+  },
+  "invalid": {
+    "message": "Vérifiez l’adresse, le port et les identifiants."
+  },
+  "empty": {
+    "message": "Collez une adresse de proxy."
+  },
+  "oneLine": {
+    "message": "Collez un seul proxy sur une ligne sans tabulation."
+  },
+  "restoreFailed": {
+    "message": "Impossible de changer de proxy ou de rétablir l’ancien."
+  },
+  "editMasked": {
+    "message": "Affichez le mot de passe pour le modifier ou collez un autre proxy."
   }
 }

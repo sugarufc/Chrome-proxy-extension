@@ -60,7 +60,7 @@
 </head>
 <body>
   <h1>Privacy Policy</h1>
-  <p class="muted">Last updated: December 3, 2026 · Extension: Proxy Switcher</p>
+  <p class="muted">Last updated: December 17, 2026 · Extension: Proxy Switcher</p>
 
   <h2>Summary</h2>
   <p>
@@ -71,8 +71,7 @@
     profile.
   </p>
   <p>
-    The proxy username and password are sent only to the proxy server the user configured, and only when that proxy
-    asks for them. They are never sent to websites, to the developer, or to third parties.
+    The extension supplies credentials to Chrome only for the configured proxy, never in response to website login prompts. Chrome may reuse cached credentials for that proxy.
   </p>
 
   <h2>What this extension does</h2>
@@ -104,9 +103,11 @@
     <li>proxy password in <code>chrome.storage.local</code></li>
     <li>connection state and local error messages required for the extension to function</li>
     <li>a disclaimer acceptance flag</li>
+    <li>hashed proxy endpoints and salted login fingerprints in session memory to detect possible reuse of cached credentials</li>
   </ul>
   <p>This information is not transmitted to the developer.</p>
   <p>The parsed proxy settings (scheme, host, port, username, and password) are stored locally in <code>chrome.storage.local</code>.</p>
+  <p>When you click the copy button, only the active proxy host is written to your clipboard.</p>
 
   <h2>Password storage behavior</h2>
   <ul>
@@ -130,6 +131,7 @@
 
   <h2>Network requests</h2>
   <p>The extension makes no network requests of its own. It only tells Chrome which proxy to use.</p>
+  <p>For up to 25 seconds after switching servers, the extension checks top-level HTTP(S) navigation events for proxy failures so it can restore the previous server. It checks the destination host locally to exclude direct connections and keeps only temporary request IDs for matching these events. No visited URLs or browsing history are saved.</p>
 
   <h2>Remote code</h2>
   <p>The extension does not load remote code. All extension code is packaged locally with the extension.</p>
@@ -140,6 +142,7 @@
     <li>apply and clear the user's proxy configuration</li>
     <li>store user preferences and credentials locally</li>
     <li>respond to proxy authentication challenges for the configured proxy</li>
+    <li>detect a failed proxy switch during top-level navigation</li>
   </ul>
   <p>
     These permissions are not used to collect browsing history or monitor website activity for the developer.
@@ -159,6 +162,7 @@
     You can remove locally stored proxy settings and credentials at any time using <strong>Forget saved data</strong>
     in the extension popup.
   </p>
+  <p>Forget also removes the login fingerprints. A hashed marker for each previously used authentication endpoint stays in session memory to prevent accidental reuse. The extension cannot clear Chrome’s own proxy login cache. Fully quit and reopen Chrome before changing accounts on the same server.</p>
   <p>Uninstalling the extension removes extension storage from your browser profile.</p>
 
   <h2>Children</h2>

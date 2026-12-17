@@ -1,3 +1,4 @@
+const { createHash, randomUUID } = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
@@ -16,7 +17,14 @@ function runRuntimeFile(fileName, context) {
 
 function createEvent() {
   const listeners = [];
-  return { listeners, addListener: (listener, filter, extra) => listeners.push({ listener, filter, extra }) };
+  return {
+    listeners,
+    removeListener(listener) {
+      const index = listeners.findIndex((entry) => entry.listener === listener);
+      if (index >= 0) listeners.splice(index, 1);
+    },
+    addListener: (listener, filter, extra) => listeners.push({ listener, filter, extra }),
+  };
 }
 
 // Promise-based storage area like chrome.storage.* in Manifest V3.
@@ -70,17 +78,22 @@ function createChromeMock({
 } = {}) {
   const calls = [];
   const onChanged = createEvent();
+  let proxyValue = local.active && local.proxy ? { mode: "fixed_servers", rules: { singleProxy: local.proxy } } : null;
   const settingsCall = (name, error) => (details, callback) => {
     calls.push({ name, details });
     if (name === hang) {
       return; // Simulates a Chrome API that never answers.
     }
     chrome.runtime.lastError = error ? { message: error } : null;
-    callback(name === "get" ? { levelOfControl: chrome.proxy.levelOfControl } : undefined);
+    if (!error && name === "set") proxyValue = details.value;
+    if (!error && name === "clear") proxyValue = null;
+    callback(name === "get" ? { value: proxyValue, levelOfControl: chrome.proxy.levelOfControl } : undefined);
     chrome.runtime.lastError = null;
   };
 
+  const catalog = JSON.parse(readRuntimeFile("_locales/en/messages.json"));
   const chrome = {
+    i18n: { getMessage: (key) => catalog[key]?.message || "", getUILanguage: () => "en" },
     calls,
     action: {
       badge: [],
@@ -122,7 +135,12 @@ function createChromeMock({
       },
     },
     storage: { onChanged, local: createStorageArea(local, onChanged), session: createStorageArea(session) },
-    webRequest: { onAuthRequired: createEvent() },
+    webRequest: {
+      onAuthRequired: createEvent(),
+      onBeforeRequest: createEvent(),
+      onErrorOccurred: createEvent(),
+      onCompleted: createEvent(),
+    },
   };
   return chrome;
 }
@@ -132,6 +150,17 @@ function loadScripts(files, chrome, globals = {}) {
   const context = {
     chrome,
     URL,
+    Date,
+    crypto: {
+      randomUUID,
+      subtle: {
+        async digest(algorithm, bytes) {
+          if (algorithm !== "SHA-256") throw new Error("Unsupported digest");
+          return createHash("sha256").update(bytes).digest();
+        },
+      },
+    },
+    TextEncoder: globalThis.TextEncoder,
     setTimeout: (...args) => setTimeout(...args),
     clearTimeout: (...args) => clearTimeout(...args),
     ...globals,
@@ -198,15 +227,21 @@ function createDocument() {
     const id = attributes.match(/\bid="([^"]+)"/)[1];
     elements.set(id, new FakeElement(id, attributes));
   }
-  return { elements, getElementById: (id) => elements.get(id) || null };
+  return { documentElement: {}, elements, getElementById: (id) => elements.get(id) || null };
 }
 
 // Loads background.js and the popup against one fake chrome, like an opened popup.
 function loadPopup(options = {}) {
   const background = loadBackground(options);
   const document = createDocument();
-  loadScripts(["shared.js", "popup.js"], background.chrome, { document });
-  return { ...background, document, $: (id) => document.getElementById(id) };
+  const clipboard = {
+    text: "",
+    async writeText(value) {
+      this.text = value;
+    },
+  };
+  loadScripts(["shared.js", "popup.js"], background.chrome, { document, navigator: { clipboard } });
+  return { ...background, document, clipboard, $: (id) => document.getElementById(id) };
 }
 
 module.exports = { loadBackground, loadPopup, loadScripts, createChromeMock };

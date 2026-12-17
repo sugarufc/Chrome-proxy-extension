@@ -14,13 +14,20 @@ The extension applies proxy settings locally inside Chrome. It does not provide 
 
 ## What the extension does
 
-- Accepts a proxy pasted as a single string: `scheme://user:pass@host:port`, `user:pass@host:port`, `host:port`, or `host:port:user:pass` (special password characters like `@`, `:`, `/`, `?`, `#`, `%` work without manual encoding)
+- Accepts a single proxy in the popup: `scheme://user:pass@host:port`, `user:pass@host:port`, `host:port`, or `host:port:user:pass`
 - Turns the proxy on and off with a single toggle (or the `Alt+Shift+P` keyboard shortcut) and switches to a new proxy in one click while active
 - Reconnects the proxy automatically after a browser restart if it was on
 - Always connects to local addresses (`localhost`, `127.0.0.1`, `<local>`) directly, without the proxy
 - Keeps Incognito tabs working when **Allow in Incognito** is off for authenticated proxies (`regular_only` scope)
-- Answers proxy authentication challenges only for the configured proxy, and turns the proxy off after a rejected login
+- Answers authentication challenges only for the configured proxy. A repeatedly rejected login turns it off unless the previous server can be restored during a switch.
 - Stores the proxy and its password locally on the user's device; **Forget saved data** removes the saved proxy and password
+
+## Input and switching
+
+- Use HTTP or HTTPS. SOCKS is not supported. For ambiguous credentials use an explicit URL and percent-encode reserved characters in the username and password, e.g. `http://user%40example.org:p%40ss%3Aword@proxy.example:8080`. Use `%25` for a literal percent sign. Prefer this format for email usernames and numeric passwords.
+- The eye reveals the value for editing. Paste a replacement directly over the masked value. The copy button copies only the active host. Clearing the draft does not disconnect the proxy.
+- **On** means Chrome applied the settings, not that every destination is reachable. When switching servers, the extension watches top-level HTTP(S) requests for up to 25 seconds, stopping on a qualifying network response. An explicit proxy connection failure or repeated authentication refusal during that window can restore the previous server. Reload the failed page. Ordinary site or tunnel errors do not trigger recovery. No test requests are sent.
+- Chrome may reuse cached proxy credentials. Fully quit and reopen Chrome before changing accounts on the same server, including after **Forget saved data**. The extension blocks known conflicts, but cannot detect credentials cached before installation, an update or a reload. A first rejected login can be corrected immediately if no other request used the credentials.
 
 ## What the extension does not do
 
@@ -40,7 +47,7 @@ The extension applies proxy settings locally inside Chrome. It does not provide 
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
 | `proxy`                  | Apply and clear the user's proxy configuration in Chrome                                                             |
 | `storage`                | Save proxy settings and local preferences on the device                                                              |
-| `webRequest`             | Handle proxy authentication challenges for the configured proxy                                                      |
+| `webRequest`             | Handle proxy login and briefly detect a failed server switch on top-level navigations                                |
 | `webRequestAuthProvider` | Provide username and password to the configured proxy when Chrome requests proxy authentication                      |
 | `<all_urls>`             | Required by Chrome so proxy authentication callbacks can be handled for requests routed through the configured proxy |
 
@@ -52,7 +59,7 @@ These permissions are not used to collect browsing history or transmit user data
 - No analytics
 - No third-party sharing
 - No remote code
-- Proxy credentials stay on the device only
+- The extension supplies credentials only to the configured proxy
 - The password is stored locally in the Chrome profile so the proxy can reconnect after a browser restart
 - The user can delete the saved proxy and password with **Forget saved data**
 
@@ -71,9 +78,10 @@ The user confirms that they:
 ## Security model
 
 - The proxy and its password are stored in `chrome.storage.local` in the Chrome profile, unencrypted
-- The popup shows the saved proxy, including the password, in plain text
+- The popup masks the password or a token used without a password.
 - Do not use the extension on shared or untrusted Chrome profiles where other people can open the popup
-- Credentials are sent only to the configured proxy (matched by port), never to websites
+- The extension checks Chrome's proxy settings, the challenge type, host and port before supplying credentials. It does not answer website login prompts.
+- Session-only hashed server markers and salted login fingerprints help prevent cached-login conflicts. **Forget saved data** removes the fingerprints but retains the server markers until the session ends.
 - If another extension or a policy takes over Chrome's proxy settings, the proxy turns off and credentials are no
   longer sent
 - For authenticated proxies, Incognito tabs require enabling **Allow in Incognito** on `chrome://extensions`; otherwise the proxy applies to regular windows only (`regular_only`)
@@ -94,7 +102,7 @@ The user confirms that they:
 ./scripts/build.sh
 ```
 
-This creates `dist/proxy-switcher.zip` with only runtime files.
+This creates `dist/proxy-switcher.zip` with runtime files, documentation and licenses. Extract it into a new directory before loading it unpacked.
 
 ## How to test locally
 
@@ -111,7 +119,7 @@ This creates `dist/proxy-switcher.zip` with only runtime files.
 - `manifest.json` — extension metadata, permissions, CSP
 - `shared.js` — parsing and proxy configuration helpers
 - `background.js` — applies the proxy, answers proxy logins, restores the proxy after a restart
-- `popup.html`, `popup.css`, `popup.js` — extension UI
+- `popup.html`, `popup.css`, `popup.js`, `_locales/` — extension UI and translations
 - `PRIVACY.md` — privacy policy
 - `STORE_LISTING.md` — Chrome Web Store listing draft
 - `TEST_CHECKLIST.md` — manual test checklist
@@ -120,3 +128,5 @@ This creates `dist/proxy-switcher.zip` with only runtime files.
 ## License
 
 [MIT](LICENSE)
+
+Popup icons adapted from [Lucide](icons/LICENSE-lucide.txt).

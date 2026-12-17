@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** December 3, 2026
+**Last updated:** December 17, 2026
 
 **Extension name:** Proxy Switcher
 
@@ -10,8 +10,7 @@ Proxy Switcher does not collect, transmit, sell, or share user data with the dev
 
 All proxy settings and credentials entered by the user are stored only on the user's device inside the Chrome profile.
 
-The proxy username and password are sent only to the proxy server the user configured, and only when that proxy asks
-for them. They are never sent to websites, to the developer, or to third parties.
+The extension supplies credentials to Chrome only for the configured proxy, never in response to website login prompts. Chrome may reuse cached credentials for that proxy.
 
 ## What this extension does
 
@@ -41,10 +40,13 @@ The extension may store the following locally in Chrome extension storage on you
 - proxy password in `chrome.storage.local`
 - connection state and local error messages required for the extension to function
 - a disclaimer acceptance flag
+- hashed proxy endpoints and salted login fingerprints in session memory to detect possible reuse of cached credentials
 
 This information is not transmitted to the developer.
 
 The parsed proxy settings (scheme, host, port, username, and password) are stored locally in `chrome.storage.local`.
+
+When you click the copy button, only the active proxy host is written to your clipboard.
 
 ## Password storage behavior
 
@@ -65,6 +67,8 @@ The extension does not include analytics SDKs, advertising SDKs, or remote confi
 
 The extension makes no network requests of its own. It only tells Chrome which proxy to use.
 
+For up to 25 seconds after switching servers, the extension checks top-level HTTP(S) navigation events for proxy failures so it can restore the previous server. It checks the destination host locally to exclude direct connections and keeps only temporary request IDs for matching these events. No visited URLs or browsing history are saved.
+
 ## Remote code
 
 The extension does not load remote code. All extension code is packaged locally with the extension.
@@ -76,6 +80,7 @@ The extension requests Chrome permissions only to:
 - apply and clear the user's proxy configuration
 - store user preferences and credentials locally
 - respond to proxy authentication challenges for the configured proxy
+- detect a failed proxy switch during top-level navigation
 
 These permissions are not used to collect browsing history or monitor website activity for the developer.
 
@@ -91,6 +96,8 @@ You are responsible for:
 ## Data deletion
 
 You can remove locally stored proxy settings and credentials at any time using **Forget saved data** in the extension popup.
+
+Forget also removes the login fingerprints. A hashed marker for each previously used authentication endpoint stays in session memory to prevent accidental reuse. The extension cannot clear Chrome’s own proxy login cache. Fully quit and reopen Chrome before changing accounts on the same server.
 
 Uninstalling the extension removes extension storage from your browser profile.
 

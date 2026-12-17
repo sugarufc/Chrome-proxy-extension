@@ -7,5 +7,137 @@
   },
   "toggleCommand": {
     "message": "Ativar ou desativar o proxy"
+  },
+  "subtitle": {
+    "message": "Cole o proxy e ative a chave."
+  },
+  "before": {
+    "message": "Antes de continuar"
+  },
+  "policy": {
+    "message": "A extensão configura seu proxy no Chrome. Não oferece servidores, VPN, anonimato ou acesso a serviços restritos. Respeite as leis e as regras dos sites e do provedor."
+  },
+  "storage": {
+    "message": "O Chrome salva endereço e senha localmente sem criptografia para reconectar. Evite dispositivos compartilhados. Excluir dados remove a cópia da extensão. Feche totalmente o Chrome para limpar o cache de login."
+  },
+  "agree": {
+    "message": "Entendi"
+  },
+  "accept": {
+    "message": "Continuar"
+  },
+  "on": {
+    "message": "Ativo"
+  },
+  "off": {
+    "message": "Desativado"
+  },
+  "proxyLabel": {
+    "message": "Proxy"
+  },
+  "show": {
+    "message": "Mostrar senha"
+  },
+  "hide": {
+    "message": "Ocultar senha"
+  },
+  "clear": {
+    "message": "Limpar campo"
+  },
+  "switchProxy": {
+    "message": "Trocar"
+  },
+  "formats": {
+    "message": "HTTP ou HTTPS"
+  },
+  "privateNotice": {
+    "message": "Desativado no modo anônimo. Ative “Permitir em modo anônimo”."
+  },
+  "forget": {
+    "message": "Excluir dados"
+  },
+  "confirm": {
+    "message": "Clique de novo para excluir"
+  },
+  "shortcut": {
+    "message": "Alterar atalho em chrome://extensions/shortcuts"
+  },
+  "version": {
+    "message": "Versão"
+  },
+  "copy": {
+    "message": "Copiar servidor"
+  },
+  "copied": {
+    "message": "Copiado"
+  },
+  "copyFail": {
+    "message": "Não foi possível copiar."
+  },
+  "busy": {
+    "message": "Aplicando…"
+  },
+  "cache": {
+    "message": "O Chrome pode reutilizar o login anterior. Feche o Chrome por completo e abra novamente antes de trocar de conta."
+  },
+  "restored": {
+    "message": "Novo proxy indisponível. Proxy anterior restaurado."
+  },
+  "authFail": {
+    "message": "Falha na autenticação. Proxy desativado."
+  },
+  "controlLost": {
+    "message": "Outra extensão ou política assumiu o controle. Proxy desativado."
+  },
+  "timeout": {
+    "message": "O Chrome demorou a responder. Tente novamente."
+  },
+  "manage": {
+    "message": "Outra extensão ou política controla o proxy."
+  },
+  "disclaimer": {
+    "message": "Aceite as condições primeiro."
+  },
+  "unknown": {
+    "message": "Comando desconhecido."
+  },
+  "generic": {
+    "message": "Erro. Tente novamente."
+  },
+  "scheme": {
+    "message": "Apenas HTTP e HTTPS são aceitos."
+  },
+  "ambiguous": {
+    "message": "Endereço ambíguo. Use scheme://user:pass@host:port e codifique caracteres especiais."
+  },
+  "encoding": {
+    "message": "Verifique os caracteres especiais do login e da senha."
+  },
+  "host": {
+    "message": "Informe o servidor."
+  },
+  "port": {
+    "message": "Informe uma porta de 1 a 65535."
+  },
+  "path": {
+    "message": "Remova o caminho, a consulta e o fragmento."
+  },
+  "pair": {
+    "message": "Separe usuário e senha com dois-pontos."
+  },
+  "invalid": {
+    "message": "Verifique endereço, porta e credenciais."
+  },
+  "empty": {
+    "message": "Cole um endereço de proxy."
+  },
+  "oneLine": {
+    "message": "Cole apenas um proxy em uma linha sem tabulações."
+  },
+  "restoreFailed": {
+    "message": "Não foi possível trocar nem restaurar o proxy anterior."
+  },
+  "editMasked": {
+    "message": "Mostre a senha para editar ou cole outro proxy."
   }
 }

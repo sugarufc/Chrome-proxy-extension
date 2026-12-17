@@ -11,78 +11,93 @@
       <header class="header">
         <div>
           <h1>Proxy Switcher</h1>
-          <p class="subtitle">Paste a proxy, flip the switch.</p>
+          <p id="subtitle" class="subtitle"></p>
         </div>
-        <label id="switchLabel" class="switch" title="Turn the proxy on or off" hidden>
+        <label id="switchLabel" class="switch" hidden>
           <input id="proxyToggle" type="checkbox" disabled />
           <span class="switch-track" aria-hidden="true"></span>
-          <span class="visually-hidden">Proxy on/off</span>
+          <span id="toggleCommand" class="visually-hidden"></span>
         </label>
       </header>
 
       <p id="errorMessage" class="error-message" role="alert" hidden></p>
 
       <section id="disclaimerSection" class="disclaimer" hidden>
-        <h2>Before you continue</h2>
-        <p>
-          This extension only configures Chrome to use the proxy you provide. It does not provide proxy servers, VPN
-          services, anonymity, or access to restricted services. You are responsible for using your proxy in compliance
-          with applicable laws, website terms, and your proxy provider's rules.
-        </p>
-        <p>
-          The proxy address and password are stored locally in this Chrome profile so the proxy can reconnect after a
-          browser restart. Do not use on shared or untrusted devices — <strong>Forget saved data</strong> removes the
-          saved proxy and password.
-        </p>
+        <h2 id="before"></h2>
+        <p id="policy"></p>
+        <p id="storage"></p>
         <label class="checkbox-row">
           <input id="disclaimerCheckbox" type="checkbox" />
-          <span>I understand</span>
+          <span id="agree"></span>
         </label>
-        <button id="acceptButton" class="button button-primary" type="button" disabled>Continue</button>
+        <button id="acceptButton" class="button button-primary" type="button" disabled></button>
       </section>
 
       <section id="mainSection" class="form" hidden>
-        <div id="statusCard" class="status-line" role="status" aria-live="polite">
+        <div id="statusCard" class="status-line">
           <span id="statusDot" class="dot" aria-hidden="true"></span>
-          <span id="statusText">Off</span>
+          <span id="statusText" role="status" aria-live="polite"></span>
+          <button id="copyButton" class="tool copy" type="button" hidden>
+            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+              <g class="copy-icon">
+                <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+              </g>
+              <path class="check-icon" d="M20 6 9 17l-5-5" />
+            </svg>
+          </button>
         </div>
 
         <div class="field">
-          <label for="proxyInput">Proxy</label>
+          <label id="proxyLabel" for="proxyInput"></label>
           <div class="input-row">
             <div class="input-wrap">
               <input
                 id="proxyInput"
-                type="text"
+                type="password"
                 spellcheck="false"
                 autocomplete="off"
+                aria-describedby="formatHint errorMessage"
                 placeholder="http://user:pass@host:port"
               />
-              <button
-                id="clearButton"
-                class="clear-button"
-                type="button"
-                title="Clear field"
-                aria-label="Clear proxy field"
-                hidden
-              >
-                ×
+              <button id="revealButton" class="tool clear-button" type="button" hidden>
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                  <g class="eye">
+                    <path
+                      d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+                    />
+                    <circle cx="12" cy="12" r="3" />
+                  </g>
+                  <g class="eye-off">
+                    <path
+                      d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"
+                    />
+                    <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+                    <path
+                      d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"
+                    />
+                    <path d="m2 2 20 20" />
+                  </g>
+                </svg>
+              </button>
+              <button id="clearButton" class="tool clear-button" type="button" hidden>
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
               </button>
             </div>
-            <button id="switchButton" class="button button-switch" type="button" hidden>Switch</button>
+            <button id="switchButton" class="button button-switch" type="button" hidden></button>
           </div>
-          <p class="helper-text">
-            Any common format works: <code>scheme://user:pass@host:port</code>, <code>host:port</code>, or
-            <code>host:port:user:pass</code>. HTTP and HTTPS.
+          <p class="helper-text" id="formatHint">
+            <span id="formats"></span> · <code>user:pass@host:port</code> · <code>host:port</code> ·
+            <code>host:port:user:pass</code>
           </p>
         </div>
 
-        <p id="incognitoNotice" class="incognito-notice" hidden>
-          Off in Incognito — enable “Allow in Incognito” in Chrome extension settings to proxy private tabs.
-        </p>
+        <p id="incognitoNotice" class="incognito-notice" hidden></p>
 
         <div class="footer-links">
-          <button id="forgetButton" class="link-button" type="button">Forget saved data</button>
+          <button id="forgetButton" class="link-button" type="button"></button>
           <span id="shortcutHint" class="shortcut-hint" hidden></span>
         </div>
       </section>

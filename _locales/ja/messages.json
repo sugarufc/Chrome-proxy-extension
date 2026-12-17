@@ -7,5 +7,137 @@
   },
   "toggleCommand": {
     "message": "プロキシのオン／オフを切り替え"
+  },
+  "subtitle": {
+    "message": "プロキシを貼り付けてオンにします。"
+  },
+  "before": {
+    "message": "続行する前に"
+  },
+  "policy": {
+    "message": "この拡張機能は Chrome にご自身のプロキシを設定します。サーバー、VPN、匿名性、制限されたサービスへのアクセスは提供しません。法律、サイトの規約、プロバイダのルールを守ってください。"
+  },
+  "storage": {
+    "message": "自動再接続のため、アドレスとパスワードは Chrome のプロファイルに暗号化せず保存されます。共有端末での使用は避けてください。データを削除すると拡張機能の保存内容が消去されます。認証キャッシュを消すには Chrome を完全に終了してください。"
+  },
+  "agree": {
+    "message": "理解しました"
+  },
+  "accept": {
+    "message": "続行"
+  },
+  "on": {
+    "message": "オン"
+  },
+  "off": {
+    "message": "オフ"
+  },
+  "proxyLabel": {
+    "message": "プロキシ"
+  },
+  "show": {
+    "message": "パスワードを表示"
+  },
+  "hide": {
+    "message": "パスワードを隠す"
+  },
+  "clear": {
+    "message": "入力を消去"
+  },
+  "switchProxy": {
+    "message": "切り替え"
+  },
+  "formats": {
+    "message": "HTTP または HTTPS"
+  },
+  "privateNotice": {
+    "message": "シークレット モードではオフです。「シークレット モードでの実行を許可する」を有効にしてください。"
+  },
+  "forget": {
+    "message": "保存データを削除"
+  },
+  "confirm": {
+    "message": "もう一度クリックして削除"
+  },
+  "shortcut": {
+    "message": "chrome://extensions/shortcuts で変更"
+  },
+  "version": {
+    "message": "バージョン"
+  },
+  "copy": {
+    "message": "ホストをコピー"
+  },
+  "copied": {
+    "message": "コピーしました"
+  },
+  "copyFail": {
+    "message": "コピーできませんでした。"
+  },
+  "busy": {
+    "message": "適用中…"
+  },
+  "cache": {
+    "message": "Chrome が以前の認証情報を使う場合があります。アカウントを切り替える前に Chrome を完全に終了し、再起動してください。"
+  },
+  "restored": {
+    "message": "新しいプロキシを利用できないため、以前の設定に戻しました。"
+  },
+  "authFail": {
+    "message": "認証に失敗しました。プロキシをオフにしました。"
+  },
+  "controlLost": {
+    "message": "他の拡張機能またはポリシーが設定を変更したため、オフにしました。"
+  },
+  "timeout": {
+    "message": "Chrome が応答しません。再試行してください。"
+  },
+  "manage": {
+    "message": "他の拡張機能またはポリシーがプロキシを管理しています。"
+  },
+  "disclaimer": {
+    "message": "先に条件に同意してください。"
+  },
+  "unknown": {
+    "message": "不明なコマンドです。"
+  },
+  "generic": {
+    "message": "エラーが発生しました。再試行してください。"
+  },
+  "scheme": {
+    "message": "HTTP と HTTPS のみ対応しています。"
+  },
+  "ambiguous": {
+    "message": "形式が曖昧です。scheme://user:pass@host:port を使い、特殊文字をエンコードしてください。"
+  },
+  "encoding": {
+    "message": "認証情報の特殊文字を確認してください。"
+  },
+  "host": {
+    "message": "ホストを入力してください。"
+  },
+  "port": {
+    "message": "ポートは 1～65535 で指定してください。"
+  },
+  "path": {
+    "message": "パス、クエリ、フラグメントを削除してください。"
+  },
+  "pair": {
+    "message": "ユーザー名とパスワードをコロンで区切ってください。"
+  },
+  "invalid": {
+    "message": "アドレス、ポート、認証情報を確認してください。"
+  },
+  "empty": {
+    "message": "プロキシのアドレスを貼り付けてください。"
+  },
+  "oneLine": {
+    "message": "タブを含めずに 1 行で 1 件だけ貼り付けてください。"
+  },
+  "restoreFailed": {
+    "message": "切り替えと復元に失敗しました。"
+  },
+  "editMasked": {
+    "message": "パスワードを表示して編集するか、新しいプロキシを貼り付けてください。"
   }
 }

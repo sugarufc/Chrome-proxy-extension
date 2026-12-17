@@ -7,5 +7,137 @@
   },
   "toggleCommand": {
     "message": "Proxy'yi aç veya kapat"
+  },
+  "subtitle": {
+    "message": "Proxy adresini yapıştırıp açın."
+  },
+  "before": {
+    "message": "Devam etmeden önce"
+  },
+  "policy": {
+    "message": "Uzantı Chrome’da kendi proxy’nizi ayarlar. Sunucu, VPN, anonimlik veya kısıtlı hizmetlere erişim sağlamaz. Yasalara, sitelerin ve sağlayıcınızın kurallarına uyun."
+  },
+  "storage": {
+    "message": "Otomatik bağlantı için adres ve parola Chrome profilinde şifrelenmeden saklanır. Paylaşılan cihaz kullanmayın. Silme işlemi uzantının kopyasını kaldırır. Oturum önbelleğini temizlemek için Chrome’u tamamen kapatın."
+  },
+  "agree": {
+    "message": "Anladım"
+  },
+  "accept": {
+    "message": "Devam"
+  },
+  "on": {
+    "message": "Açık"
+  },
+  "off": {
+    "message": "Kapalı"
+  },
+  "proxyLabel": {
+    "message": "Proxy"
+  },
+  "show": {
+    "message": "Parolayı göster"
+  },
+  "hide": {
+    "message": "Parolayı gizle"
+  },
+  "clear": {
+    "message": "Alanı temizle"
+  },
+  "switchProxy": {
+    "message": "Değiştir"
+  },
+  "formats": {
+    "message": "HTTP veya HTTPS"
+  },
+  "privateNotice": {
+    "message": "Gizli modda kapalı. “Gizli modda izin ver” ayarını açın."
+  },
+  "forget": {
+    "message": "Verileri sil"
+  },
+  "confirm": {
+    "message": "Silmek için tekrar tıklayın"
+  },
+  "shortcut": {
+    "message": "Kısayolu chrome://extensions/shortcuts adresinde değiştirin"
+  },
+  "version": {
+    "message": "Sürüm"
+  },
+  "copy": {
+    "message": "Adresi kopyala"
+  },
+  "copied": {
+    "message": "Kopyalandı"
+  },
+  "copyFail": {
+    "message": "Adres kopyalanamadı."
+  },
+  "busy": {
+    "message": "Uygulanıyor…"
+  },
+  "cache": {
+    "message": "Chrome eski hesabı kullanabilir. Hesap değiştirmeden önce Chrome’u tamamen kapatıp açın."
+  },
+  "restored": {
+    "message": "Yeni proxy kullanılamıyor. Önceki proxy geri yüklendi."
+  },
+  "authFail": {
+    "message": "Kimlik doğrulama başarısız. Proxy kapatıldı."
+  },
+  "controlLost": {
+    "message": "Başka bir uzantı veya politika kontrolü devraldı. Proxy kapatıldı."
+  },
+  "timeout": {
+    "message": "Chrome zamanında yanıt vermedi. Tekrar deneyin."
+  },
+  "manage": {
+    "message": "Proxy başka bir uzantı veya politika tarafından yönetiliyor."
+  },
+  "disclaimer": {
+    "message": "Önce koşulları kabul edin."
+  },
+  "unknown": {
+    "message": "Bilinmeyen komut."
+  },
+  "generic": {
+    "message": "Hata oluştu. Tekrar deneyin."
+  },
+  "scheme": {
+    "message": "Yalnızca HTTP ve HTTPS desteklenir."
+  },
+  "ambiguous": {
+    "message": "Adres belirsiz. scheme://user:pass@host:port biçimini kullanın ve özel karakterleri kodlayın."
+  },
+  "encoding": {
+    "message": "Oturum bilgilerindeki özel karakterleri kontrol edin."
+  },
+  "host": {
+    "message": "Sunucuyu girin."
+  },
+  "port": {
+    "message": "1 ile 65535 arasında bir bağlantı noktası girin."
+  },
+  "path": {
+    "message": "Yol, sorgu ve parçayı kaldırın."
+  },
+  "pair": {
+    "message": "Kullanıcı adı ile parolayı iki nokta üst üste ile ayırın."
+  },
+  "invalid": {
+    "message": "Adres, bağlantı noktası ve oturum bilgilerini kontrol edin."
+  },
+  "empty": {
+    "message": "Proxy adresi yapıştırın."
+  },
+  "oneLine": {
+    "message": "Tek satırda sekme olmadan bir proxy yapıştırın."
+  },
+  "restoreFailed": {
+    "message": "Değiştirme başarısız oldu. Önceki proxy geri yüklenemedi."
+  },
+  "editMasked": {
+    "message": "Düzenlemek için parolayı gösterin veya yeni proxy yapıştırın."
   }
 }

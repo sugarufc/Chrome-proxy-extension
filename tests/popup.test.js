@@ -8,7 +8,7 @@ const { loadPopup } = require("./helpers/load-extension-scripts.js");
 // Lets pending messages, storage writes and change events finish.
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 const proxy = { scheme: "http", host: "proxy.example.com", port: 8080, username: "user", password: "secret" };
-const challenge = { requestId: "r", isProxy: true, challenger: { host: "1.2.3.4", port: 8080 } };
+const challenge = { requestId: "r", isProxy: true, challenger: { host: proxy.host, port: 8080 } };
 
 function flip(toggle, checked) {
   toggle.checked = checked;
@@ -62,6 +62,10 @@ test("the switch connects the pasted proxy, shows it, and turns it off again", a
   assert.equal(chrome.storage.local.data.active, true);
   assert.equal($("statusText").textContent, "On · http://proxy.example.com:8080");
   assert.match($("statusDot").className, /dot-on/);
+  assert.equal($("proxyInput").type, "text");
+  assert.equal($("proxyInput").value, "http://user:••••••@proxy.example.com:8080");
+  $("revealButton").dispatch("click");
+  assert.equal($("proxyInput").type, "text");
   assert.equal($("proxyInput").value, "http://user:secret@proxy.example.com:8080");
   assert.equal($("proxyToggle").checked, true);
   assert.equal($("proxyToggle").disabled, false);
@@ -71,7 +75,7 @@ test("the switch connects the pasted proxy, shows it, and turns it off again", a
 
   assert.equal(chrome.storage.local.data.active, false);
   assert.equal($("statusText").textContent, "Off");
-  assert.equal($("proxyInput").value, "http://user:secret@proxy.example.com:8080");
+  assert.equal($("proxyInput").value, "http://user:••••••@proxy.example.com:8080");
 });
 
 test("invalid input snaps the switch back and explains why until the user types", async () => {
@@ -135,7 +139,7 @@ test("the popup follows the background turning the proxy off, without wiping wha
   const { $, auth } = loadPopup({ local: { disclaimerAccepted: true, active: true, proxy } });
   await settle();
 
-  assert.equal($("proxyInput").value, "http://user:secret@proxy.example.com:8080");
+  assert.equal($("proxyInput").value, "http://user:••••••@proxy.example.com:8080");
   assert.equal($("proxyToggle").checked, true);
 
   $("proxyInput").value = "new.example.com:9090";
@@ -239,4 +243,28 @@ test("editing the proxy while active shows a one-click Switch button", async () 
   assert.equal(chrome.storage.local.data.proxy.host, "new.example.com");
   assert.equal($("statusText").textContent, "On · http://new.example.com:9090");
   assert.equal($("switchButton").hidden, true);
+});
+
+test("copy uses only the active host and a masked password survives reconnect", async () => {
+  const { $, chrome, clipboard } = loadPopup({ local: { active: true, proxy, disclaimerAccepted: true } });
+  await settle();
+  $("copyButton").dispatch("click");
+  await settle();
+  assert.equal(clipboard.text, proxy.host);
+  flip($("proxyToggle"), false);
+  await settle();
+  flip($("proxyToggle"), true);
+  await settle();
+  assert.deepEqual({ ...chrome.storage.local.data.proxy }, proxy);
+});
+
+test("token-only login stays masked and pasted line breaks are rejected before Chrome strips them", async () => {
+  const { $ } = loadPopup({ local: { proxy: { ...proxy, password: "" }, disclaimerAccepted: true } });
+  await settle();
+  assert.doesNotMatch($("proxyInput").value, /user/);
+  const event = $("proxyInput").dispatch("paste", {
+    clipboardData: { getData: () => "a.example:8080\nb.example:1234" },
+  });
+  assert.equal(event.defaultPrevented, true);
+  assert.match($("errorMessage").textContent, /one line/);
 });

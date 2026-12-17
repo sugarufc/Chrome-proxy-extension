@@ -5,105 +5,72 @@
   const BYPASS_LIST = Object.freeze(["localhost", "127.0.0.1", "<local>"]);
   const SCHEMES = new Set(["http", "https"]);
   const SCHEME_PREFIX = /^([a-z][a-z0-9+.-]*):\/\//i;
-  const UNSUPPORTED_SCHEME = "Unsupported proxy scheme. This extension supports only HTTP and HTTPS.";
+  const message = (key) => chrome.i18n.getMessage(key);
   const CONTROL_CHARS = /[\x00-\x1f\x7f]/;
 
-  function authorityOf(raw) {
-    return raw.replace(SCHEME_PREFIX, "").split(/[/?#]/, 1)[0];
-  }
+  const MASK = "••••••";
 
-  function decodeCredential(value, label) {
+  function decodeCredential(value) {
     // Allow literal '%' in raw passwords (e.g. "100%ok") while still decoding valid %XX escapes.
     const safe = value.replace(/%(?![0-9a-f]{2})/gi, "%25");
     try {
       return decodeURIComponent(safe);
     } catch (_error) {
-      throw new Error(`Invalid ${label} encoding. Check special characters.`);
+      throw new Error(message("encoding"));
     }
-  }
-
-  function validateUrlParts(url, authorityText) {
-    // URL drops explicit default ports (80 for HTTP, 443 for HTTPS), so read the port from the text.
-    const explicitPort = (authorityText.match(/:(\d+)$/) || [])[1];
-    const port = Number(url.port || explicitPort);
-
-    if (!url.hostname) {
-      throw new Error("Proxy URL must include host.");
-    }
-    if (!Number.isInteger(port) || port < 1 || port > 65535) {
-      throw new Error("Proxy port must be a number from 1 to 65535.");
-    }
-    if ((url.pathname && url.pathname !== "/") || url.search || url.hash) {
-      throw new Error("Proxy URL must not include path, query, or hash.");
-    }
-
-    return port;
   }
 
   function parseProxyUrl(raw) {
-    const schemeMatch = raw.match(SCHEME_PREFIX);
-    const scheme = schemeMatch && schemeMatch[1];
-    if (!scheme || !SCHEMES.has(scheme.toLowerCase())) {
-      throw new Error(UNSUPPORTED_SCHEME);
+    const prefix = raw.match(SCHEME_PREFIX);
+    const scheme = prefix?.[1].toLowerCase();
+    if (!SCHEMES.has(scheme)) {
+      throw new Error(message("scheme"));
     }
 
-    const normalizedScheme = scheme.toLowerCase();
-    const rest = raw.slice(schemeMatch[0].length);
-    const atIndex = rest.lastIndexOf("@");
-    const hasPathBeforeAt =
-      atIndex !== -1 && /^[^/@]+:\d+\//.test(rest.slice(0, atIndex)) && !rest.slice(atIndex + 1).includes(":");
+    const rest = raw.slice(prefix[0].length);
+    const at = rest.lastIndexOf("@");
+    const credentials = rest.slice(0, Math.max(at, 0));
+    const endpoint = rest.slice(at + 1).replace(/\/$/, "");
+    let username = "";
+    let password = "";
 
-    if (atIndex !== -1 && !hasPathBeforeAt) {
-      const rawCredentials = rest.slice(0, atIndex);
-      const hostAndRest = rest.slice(atIndex + 1);
-      const separator = rawCredentials.indexOf(":");
-      if (separator <= 0) {
-        throw new Error("Proxy URL must include username and password.");
+    // A URL path or query must not become credentials for a second host.
+    if (/(?:^|@)(?:[^/@?#:\\]+|\[[^\]]+\]):\d+[/?#\\]/.test(credentials)) {
+      throw new Error(message(endpoint.includes(":") ? "ambiguous" : "path"));
+    }
+    if (at >= 0) {
+      const separator = credentials.indexOf(":");
+      if (separator <= 0) throw new Error(message("pair"));
+      username = decodeCredential(credentials.slice(0, separator));
+      password = decodeCredential(credentials.slice(separator + 1));
+      if (CONTROL_CHARS.test(username) || CONTROL_CHARS.test(password)) {
+        throw new Error(message("encoding"));
       }
-
-      const username = decodeCredential(rawCredentials.slice(0, separator), "username");
-      const password = decodeCredential(rawCredentials.slice(separator + 1), "password");
-      if (!username) {
-        throw new Error("Proxy URL must include username and password.");
-      }
-
-      const normalizedUrl = `${normalizedScheme}://${encodeURIComponent(username)}:${encodeURIComponent(password)}@${hostAndRest}`;
-      let url;
-      try {
-        url = new URL(normalizedUrl);
-      } catch (_error) {
-        throw new Error("Invalid proxy URL. Check username, password, host, and port.");
-      }
-
-      const port = validateUrlParts(url, hostAndRest.split(/[/?#]/, 1)[0]);
-      return { scheme: normalizedScheme, username, password, host: url.hostname, port };
     }
 
+    // Validate before URL normalizes dot segments or drops a default port.
+    if (/[/?#\\]/.test(endpoint)) throw new Error(message("path"));
     let url;
     try {
-      url = new URL(raw);
-    } catch (_error) {
-      throw new Error("Invalid proxy URL. Check username, password, host, and port.");
+      url = new URL(scheme + "://" + endpoint);
+    } catch {
+      throw new Error(message("invalid"));
     }
-
-    const port = validateUrlParts(url, authorityOf(raw));
-    return {
-      scheme: url.protocol.replace(":", "").toLowerCase(),
-      username: "",
-      password: "",
-      host: url.hostname,
-      port,
-    };
+    if (!url.hostname) throw new Error(message("host"));
+    const port = Number(endpoint.match(/:(\d+)$/)?.[1]);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(message("port"));
+    return { scheme, username, password, host: url.hostname, port };
   }
 
   // Accepts scheme://user:pass@host:port, user:pass@host:port, host:port and host:port:user:pass.
   function parseProxyInput(input) {
     let raw = String(input || "").trim();
     if (!raw) {
-      throw new Error("Paste a proxy address first.");
+      throw new Error(message("empty"));
     }
+    if (raw.includes(MASK)) throw new Error(message("editMasked"));
     if (CONTROL_CHARS.test(raw)) {
-      throw new Error("Paste a single proxy on one line without tabs or line breaks.");
+      throw new Error(message("oneLine"));
     }
 
     raw = raw.replace(/^(?:https?_proxy|all_proxy)\s*=\s*/i, "").trim();
@@ -111,7 +78,7 @@
       raw = raw.slice(1, -1).trim();
     }
     if (!raw) {
-      throw new Error("Paste a proxy address first.");
+      throw new Error(message("empty"));
     }
 
     if (SCHEME_PREFIX.test(raw)) {
@@ -122,8 +89,17 @@
     const parts = raw.split(":");
     const isIpv4Host = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(parts[0]);
     const endsWithAtHostPort = /@(?:\[[^\]]+\]|[^@/:]+):\d+\/?$/.test(raw);
+    if (
+      !isIpv4Host &&
+      (parts[0].includes(".") || parts[0].toLowerCase() === "localhost") &&
+      /^\d+$/.test(parts[1]) &&
+      endsWithAtHostPort &&
+      parts[2]?.includes("@")
+    ) {
+      throw new Error(message("ambiguous"));
+    }
     const looksLikeUserAtHost =
-      !isIpv4Host && endsWithAtHostPort && (parts[2].includes("@") || !parts[0].includes("."));
+      !isIpv4Host && endsWithAtHostPort && (parts[2]?.includes("@") || !parts[0].includes("."));
     if (parts.length >= 4 && /^\d+$/.test(parts[1]) && !looksLikeUserAtHost) {
       const [host, port, username, ...password] = parts;
       const credentials = `${encodeURIComponent(username)}:${encodeURIComponent(password.join(":"))}`;
@@ -154,5 +130,5 @@
     };
   }
 
-  globalThis.ProxyShared = { SCHEMES, parseProxyInput, formatProxyString, buildProxyConfig };
+  globalThis.ProxyShared = { message, MASK, SCHEMES, parseProxyInput, formatProxyString, buildProxyConfig };
 })();
