@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "Proxy Switcher"
+    "message": "Proxy Switcher - Tek tıkla HTTP ve HTTPS proxy"
   },
   "extDescription": {
-    "message": "Kullanıcı tarafından sağlanan HTTP ve HTTPS proxy'ler için Chrome proxy değiştiricisi."
+    "message": "Kendi HTTP veya HTTPS proxy adresinizi Chrome’a tek satırda yapıştırın. Kullanıcı adı ve şifreyle ya da şifresiz bağlanın."
   },
   "toggleCommand": {
     "message": "Proxy'yi aç veya kapat"

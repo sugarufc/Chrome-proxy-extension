@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "Proxy Switcher"
+    "message": "Proxy Switcher - HTTP und HTTPS mit einem Klick"
   },
   "extDescription": {
-    "message": "Chrome-Proxy-Umschalter für vom Benutzer bereitgestellte HTTP- und HTTPS-Proxys."
+    "message": "Eigenen HTTP- oder HTTPS-Proxy in Chrome mit einer Zeile einrichten. Die Anmeldung mit Benutzername und Passwort ist optional."
   },
   "toggleCommand": {
     "message": "Proxy ein- oder ausschalten"

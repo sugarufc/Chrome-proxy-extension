@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "Proxy Switcher"
+    "message": "Proxy Switcher - 클릭 한 번으로 HTTP 및 HTTPS 프록시 전환"
   },
   "extDescription": {
-    "message": "사용자가 직접 입력한 HTTP 및 HTTPS 프록시를 전환하는 Chrome 프록시 스위처."
+    "message": "HTTP 또는 HTTPS 프록시 주소를 한 줄로 붙여넣어 Chrome에서 사용하세요. 아이디와 비밀번호가 필요한 서버와 인증이 필요 없는 서버를 모두 지원합니다."
   },
   "toggleCommand": {
     "message": "프록시 켜기 또는 끄기"

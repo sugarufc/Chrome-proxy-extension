@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "Proxy Switcher"
+    "message": "Proxy Switcher - 一键切换 HTTP 和 HTTPS 代理"
   },
   "extDescription": {
-    "message": "适用于用户自定义 HTTP 和 HTTPS 代理的 Chrome 代理切换器。"
+    "message": "在 Chrome 中粘贴一行地址，即可使用自己的 HTTP 或 HTTPS 代理。支持用户名和密码认证，也可连接无需认证的服务器。"
   },
   "toggleCommand": {
     "message": "开启或关闭代理"

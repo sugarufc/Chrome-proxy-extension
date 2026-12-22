@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "Proxy Switcher"
+    "message": "Proxy Switcher - HTTP dan HTTPS dalam Sekali Klik"
   },
   "extDescription": {
-    "message": "Pengalih proxy Chrome untuk proxy HTTP dan HTTPS yang disediakan oleh pengguna."
+    "message": "Atur proxy HTTP atau HTTPS Anda di Chrome dalam satu baris, dengan atau tanpa nama pengguna dan sandi."
   },
   "toggleCommand": {
     "message": "Nyalakan atau matikan proxy"

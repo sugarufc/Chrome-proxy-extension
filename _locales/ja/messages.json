@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "Proxy Switcher"
+    "message": "Proxy Switcher - HTTP・HTTPS プロキシをワンクリックで切り替え"
   },
   "extDescription": {
-    "message": "ユーザーが用意した HTTP および HTTPS プロキシを設定できる Chrome 用プロキシスイッチャー。"
+    "message": "お使いの HTTP または HTTPS プロキシを Chrome に 1 行で設定。ユーザー名とパスワードによる認証が必要な場合も、認証が不要な場合も使えます。"
   },
   "toggleCommand": {
     "message": "プロキシのオン／オフを切り替え"

@@ -1,5 +1,11 @@
 # Release Notes
 
+## 4.3.2
+
+**Release date:** not released yet
+
+- **Store listing:** clarify HTTP and HTTPS support and optional authentication in 12 localized titles and summaries. No changes to routing, storage or permissions since 4.3.1.
+
 ## 4.3.1
 
 **Release date:** not released yet

@@ -1,43 +1,55 @@
-# Chrome Web Store Listing Draft
+# Chrome Web Store Listing
+
+[Open all 12 localized listings](STORE_LOCALIZATIONS.md) · [English](STORE_LOCALIZATIONS.md#en) · [Русский](STORE_LOCALIZATIONS.md#ru)
+
+Submitted for review with version 4.3.2 of the [existing store item](https://chromewebstore.google.com/detail/proxy-switcher/mjcbfggiiolljhafinffnemnnobebpcc). Submission does not imply publication.
 
 ## Positioning
 
-Chrome proxy switcher for user-provided HTTP/HTTPS proxies.
+For people who already have a proxy address: paste one line, then turn the proxy on or off in Chrome. Other apps keep their settings. The title keeps the recognizable name and identifies HTTP and HTTPS. The summary answers the next question: will the address work with a username and password?
 
-## Short description
+## Competitor review
 
-Configure Chrome to use your own HTTP or HTTPS proxy.
+Public Chrome Web Store listings, reviewed 2026-12-22. These are advertised capabilities, not independent performance tests or search rankings.
 
-## Full description
+| Comparable item                                                                                                                          | What its listing emphasizes                        | Decision for this listing                                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [Proxy Switcher](https://chromewebstore.google.com/detail/proxy-switcher/iejkjpdckomcjdhmkemlfdapjodcpgih?hl=en-GB)                      | Same base name, multiple toolbar modes and PAC     | Keep the name but add the supported protocols so users can distinguish the two.            |
+| [Proxy Switcher and Manager](https://chromewebstore.google.com/detail/proxy-switcher-and-manage/onnfghpihccifgojkpnnncpagjcdbjod?hl=en)  | Profiles, multiple modes and troubleshooting       | Avoid “manager”: this version takes one address at a time.                                 |
+| [Proxy SwitchyOmega 3 (ZeroOmega)](https://chromewebstore.google.com/detail/proxy-switchyomega-3-zero/pfnededegaaopdmhkdmcofjmoldfiped)  | Multiple proxies and settings sync                 | Describe replacing the active address instead of switching saved profiles.                 |
+| [Proxy Helper](https://chromewebstore.google.com/detail/proxy-helper/mnloefcpaepkpmhaoipjkpikbnkmbnic?hl=en)                             | Chrome-specific settings, authentication and rules | Explain that system settings stay unchanged, without implying per-site routing.            |
+| [Oxylabs Proxy Extension](https://chromewebstore.google.com/detail/oxylabs-proxy-extension/infajoaodhhdogakhloedbppcbeajhoo)             | One-click connection with multiple providers       | Pair the toggle with a concrete setup example. Mention that users supply their own server. |
+| [Auth Proxy - Quick Proxy Switcher](https://chromewebstore.google.com/detail/auth-proxy-quick-proxy-sw/bbdfmfeihaojkfpccdokgjkaifkhflei) | Login support, proxy lists and IP detection        | Make optional authentication visible in the short description. Do not promise IP checks.   |
+| [Simple Proxy Switcher](https://chromewebstore.google.com/detail/simple-proxy-switcher/laachonhdpgpkjkppmjebihlklbeekhm)                 | Import, export and filtering                       | Show the two common login formats that can be pasted directly, without a file.             |
+| [Detour](https://chromewebstore.google.com/detail/detour/ajfhkoilhlahkkbmnbcfoolbfhpfdpjp)                                               | Profiles and connection tests                      | Explain how page loads update status without separate test requests.                       |
 
-For version 4.3.1. Paste the block below into the store as is (plain text, `•` bullets).
+## Search intent
 
-```text
-Proxy Switcher is a single-purpose Chrome extension for applying a user-provided proxy configuration inside Chrome.
+Prioritize people who need to turn an existing proxy on or off. Next, cover the protocol, Chrome-only configuration and login requirements. The table contains **editorial search phrases**, selected by relevance to the product and competitor wording. These are not measured search volumes, exact-match targets or a field to paste into the store.
 
-What it does:
-• Accepts your proxy as a single string: scheme://user:pass@host:port, user:pass@host:port, host:port, or host:port:user:pass (use an explicit URL with percent-encoded credentials for ambiguous inputs)
-• Turns the proxy on and off with one toggle or the Alt+Shift+P keyboard shortcut, and switches to a new proxy in one click
-• Restores an enabled route after restart. Save the login for automatic authentication or enter it again.
-• Always connects local addresses (localhost, 127.0.0.1) directly
-• Sends your proxy login only to your proxy, never to websites
-• Avoids breaking Incognito tabs when "Allow in Incognito" is off for authenticated proxies
-• Shows connection status based on your page loads. Can restore the previous working server if a switch fails within 25 seconds. No test requests.
-• Warns about cached logins. Fully quit and reopen Chrome before changing accounts on the same proxy.
-• Follows your system's light or dark theme
-• Keeps new logins in memory by default. Saving a login across restarts stores it unencrypted on your device. "Forget saved data" removes the saved proxy and login. Do not use on shared computers.
+| Locale                                | Main query           | Supporting phrases                                                                                  |
+| ------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------- |
+| [en](STORE_LOCALIZATIONS.md#en)       | proxy switcher       | HTTP proxy · HTTPS proxy · Chrome proxy settings · proxy with username and password                 |
+| [ru](STORE_LOCALIZATIONS.md#ru)       | переключатель прокси | HTTP-прокси · HTTPS-прокси · настроить прокси в Chrome · прокси с логином и паролем                 |
+| [de](STORE_LOCALIZATIONS.md#de)       | Proxy wechseln       | HTTP-Proxy · HTTPS-Proxy · Proxy in Chrome einrichten · Proxy mit Benutzername und Passwort         |
+| [es](STORE_LOCALIZATIONS.md#es)       | cambiar de proxy     | proxy HTTP · proxy HTTPS · configurar un proxy en Chrome · proxy con usuario y contraseña           |
+| [fr](STORE_LOCALIZATIONS.md#fr)       | changer de proxy     | proxy HTTP · proxy HTTPS · configurer un proxy dans Chrome · proxy avec identifiant et mot de passe |
+| [pt_BR](STORE_LOCALIZATIONS.md#pt_br) | trocar de proxy      | proxy HTTP · proxy HTTPS · configurar proxy no Chrome · proxy com usuário e senha                   |
+| [tr](STORE_LOCALIZATIONS.md#tr)       | proxy değiştirme     | HTTP proxy · HTTPS proxy · Chrome proxy ayarları · kullanıcı adı ve şifre ile proxy bağlantısı      |
+| [id](STORE_LOCALIZATIONS.md#id)       | ganti proxy          | proxy HTTP · proxy HTTPS · pengaturan proxy Chrome · proxy dengan nama pengguna dan sandi           |
+| [vi](STORE_LOCALIZATIONS.md#vi)       | chuyển đổi proxy     | proxy HTTP · proxy HTTPS · cài đặt proxy cho Chrome · proxy có tên người dùng và mật khẩu           |
+| [ja](STORE_LOCALIZATIONS.md#ja)       | プロキシ切り替え     | HTTPプロキシ · HTTPSプロキシ · Chrome プロキシ設定 · ユーザー名とパスワードによるプロキシ認証       |
+| [ko](STORE_LOCALIZATIONS.md#ko)       | 프록시 전환          | HTTP 프록시 · HTTPS 프록시 · Chrome 프록시 설정 · 아이디와 비밀번호로 프록시 인증                   |
+| [zh_CN](STORE_LOCALIZATIONS.md#zh_cn) | 代理切换             | HTTP 代理 · HTTPS 代理 · Chrome 代理设置 · 用户名密码认证                                           |
 
-What it does not do:
-• It does not provide proxy servers
-• It does not collect browsing history
-• It does not send your credentials to the developer
-• It does not include analytics or remote code
-• It makes no network requests of its own
+Exclude queries for free servers, VPNs, unblocking, anonymity, SOCKS, rotation and profile management. They describe a different product. Do not insert competitor names or lists of keywords into the public copy. Google considers listing metadata in [store search](https://developer.chrome.com/docs/webstore/discovery/) and prohibits [keyword spam](https://developer.chrome.com/docs/webstore/program-policies/listing-requirements). Neither position nor traffic is guaranteed.
 
-You are responsible for complying with applicable laws, website terms of service, and your proxy provider's terms.
+## Updating the listing
 
-Supported proxy types: HTTP and HTTPS. SOCKS is not supported.
-```
+1. **Package:** keep each title and summary in sync with `extName.message` and `extDescription.message` in the matching `_locales/<locale>/messages.json`. Leave the other messages intact. [Chrome's manifest limits](https://developer.chrome.com/docs/extensions/reference/manifest) are 75 and 132 characters respectively. The popup keeps the short brand name.
+2. **Before upload:** verify localized metadata with `tests/manifest.test.js`. [Increment the package version](https://developer.chrome.com/docs/webstore/update) beyond the uploaded version, run the project checks, build and test the ZIP. A dashboard text edit cannot change the manifest fields.
+3. **Dashboard:** verify the existing item ID and package, then select each language in [Store listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing). Use only that locale’s detailed description block, as plain text. Review line breaks and bullets, and check that all locales describe the same features. The [listing guide](https://developer.chrome.com/docs/webstore/best-listing) recommends a short overview followed by key features.
+4. **Review:** check the draft with the owner before submitting. Leave distribution, permissions and privacy disclosures unchanged unless a separate review calls for changes.
 
 ## Single purpose
 
@@ -45,7 +57,7 @@ Configure Chrome to use a user-provided HTTP or HTTPS proxy.
 
 ## Category
 
-Productivity
+Tools
 
 ## Permissions justification
 

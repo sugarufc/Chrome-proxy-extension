@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "Proxy Switcher"
+    "message": "Proxy Switcher - Bật tắt proxy HTTP và HTTPS"
   },
   "extDescription": {
-    "message": "Trình chuyển đổi proxy Chrome dành cho proxy HTTP và HTTPS do người dùng tự cung cấp."
+    "message": "Thiết lập proxy HTTP hoặc HTTPS trong Chrome chỉ bằng một dòng, có hoặc không cần tên người dùng và mật khẩu."
   },
   "toggleCommand": {
     "message": "Bật hoặc tắt proxy"

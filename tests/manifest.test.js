@@ -42,7 +42,9 @@ test("manifest uses localization messages and advertises only HTTP and HTTPS pro
 
   for (const locale of REQUIRED_LOCALES) {
     const messages = readJson(path.join("_locales", locale, "messages.json"));
-    assert.equal(messages.extName.message, "Proxy Switcher", locale);
+    assert.match(messages.extName.message, /^Proxy Switcher - .*HTTP.*HTTPS/, locale);
+    assert.ok(messages.extName.message.length <= 75, locale);
+    assert.ok(messages.extDescription.message.length <= 132, locale);
     assert.match(messages.extDescription.message, /HTTP.*HTTPS/i, locale);
     assert.doesNotMatch(messages.extDescription.message, /SOCKS|\bVPN\b|unblock|anonym/i, locale);
     assert.ok(messages.toggleCommand.message.length > 0, locale);

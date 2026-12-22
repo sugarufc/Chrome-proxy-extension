@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "Proxy Switcher"
+    "message": "Proxy Switcher - HTTP- и HTTPS-прокси в один клик"
   },
   "extDescription": {
-    "message": "Переключатель HTTP- и HTTPS-прокси для Chrome из ваших собственных настроек."
+    "message": "Настройте свой HTTP- или HTTPS-прокси в Chrome одной строкой. Можно подключиться с логином и паролем или без них."
   },
   "toggleCommand": {
     "message": "Включить или выключить прокси"
