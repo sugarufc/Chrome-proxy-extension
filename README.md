@@ -16,21 +16,23 @@ The extension applies proxy settings locally inside Chrome. It does not provide 
 
 - Accepts a single proxy in the popup: `scheme://user:pass@host:port`, `user:pass@host:port`, `host:port`, or `host:port:user:pass`
 - Turns the proxy on and off with a single toggle (or the `Alt+Shift+P` keyboard shortcut) and switches to a new proxy in one click while active
-- Reconnects the proxy automatically after a browser restart if it was on
+- Restores an enabled route after Chrome restarts. Authenticated proxies need a saved login or fresh credentials.
 - Always connects to local addresses (`localhost`, `127.0.0.1`, `<local>`) directly, without the proxy
 - Keeps Incognito tabs working when **Allow in Incognito** is off for authenticated proxies (`regular_only` scope)
-- Answers authentication challenges only for the configured proxy. A repeatedly rejected login turns it off unless the previous server can be restored during a switch.
-- Stores the proxy and its password locally on the user's device; **Forget saved data** removes the saved proxy and password
+- Answers authentication challenges only for the configured proxy. Repeated rejection stops automatic retries without intentionally switching to a direct connection.
+- Keeps new logins in memory by default. **Save login on this device (unencrypted)** opts into persistence. **Forget saved data** removes the saved proxy and login.
 
 ## Input and switching
 
-- Use HTTP or HTTPS. SOCKS is not supported. For ambiguous credentials use an explicit URL and percent-encode reserved characters in the username and password, e.g. `http://user%40example.org:p%40ss%3Aword@proxy.example:8080`. Use `%25` for a literal percent sign. Prefer this format for email usernames and numeric passwords.
+- Use HTTP or HTTPS. SOCKS is not supported. For ambiguous credentials use an explicit URL and percent-encode reserved characters in the username and password, e.g. `http://user%40example.org:p%40ss%3Aword@proxy.example:8080`. Use `%25` for a literal percent sign. Use this format for email usernames and numeric passwords. URL credentials must escape `@`, `/`, `?`, `#` and backslash. Ambiguous forms are rejected, not guessed. Use square brackets around IPv6 addresses. A token without a password uses `token:@host:port`.
 - The eye reveals the value for editing. Paste a replacement directly over the masked value. The copy button copies only the active host. Clearing the draft does not disconnect the proxy.
-- **On** means Chrome applied the settings, not that every destination is reachable. When switching servers, the extension watches top-level HTTP(S) requests for up to 25 seconds, stopping on a qualifying network response. An explicit proxy connection failure or repeated authentication refusal during that window can restore the previous server. Reload the failed page. Ordinary site or tunnel errors do not trigger recovery. No test requests are sent.
-- Chrome may reuse cached proxy credentials. Fully quit and reopen Chrome before changing accounts on the same server, including after **Forget saved data**. The extension blocks known conflicts, but cannot detect credentials cached before installation, an update or a reload. A first rejected login can be corrected immediately if no other request used the credentials.
+- **Configured** means Chrome applied the settings. **On** follows a non-cached, non-local top-level HTTP(S) navigation with a 2xx or 3xx response. It is not a test of your public IP. Two explicit proxy connection or certificate failures show **Problem**; a later successful navigation clears the warning. A tunnel or website error alone does not trigger it. The toolbar switch shows whether the route is enabled.
+- During the first 25 seconds after switching, before a qualifying network response, an explicit proxy failure or repeated login rejection can restore the last working proxy. The temporary fallback exists only in worker memory. Reload the failed page. No probe requests are sent.
+- Chrome may reuse cached proxy credentials. Fully quit and reopen Chrome before changing accounts on the same server, including after **Forget saved data**. An extension reload does not clear Chrome's login cache. Known conflicts are blocked, but credentials cached before installation may be undetectable. Correct a first failed login immediately when all attempts are known to have been rejected.
 
 ## What the extension does not do
 
+- Is not a VPN, system proxy or kill switch. Local bypasses, Incognito settings, disabling the extension and other controllers can affect routing. Turning it off restores Chrome's underlying settings, which may include another proxy.
 - Does not provide proxy servers
 - Does not provide network infrastructure
 - Does not collect browsing history
@@ -47,7 +49,7 @@ The extension applies proxy settings locally inside Chrome. It does not provide 
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
 | `proxy`                  | Apply and clear the user's proxy configuration in Chrome                                                             |
 | `storage`                | Save proxy settings and local preferences on the device                                                              |
-| `webRequest`             | Handle proxy login and briefly detect a failed server switch on top-level navigations                                |
+| `webRequest`             | Handle proxy login and detect connection problems on top-level navigations                                           |
 | `webRequestAuthProvider` | Provide username and password to the configured proxy when Chrome requests proxy authentication                      |
 | `<all_urls>`             | Required by Chrome so proxy authentication callbacks can be handled for requests routed through the configured proxy |
 
@@ -60,7 +62,7 @@ These permissions are not used to collect browsing history or transmit user data
 - No third-party sharing
 - No remote code
 - The extension supplies credentials only to the configured proxy
-- The password is stored locally in the Chrome profile so the proxy can reconnect after a browser restart
+- New usernames and passwords stay in `chrome.storage.session` unless you opt into persistent storage
 - The user can delete the saved proxy and password with **Forget saved data**
 
 See [PRIVACY.md](PRIVACY.md).
@@ -77,11 +79,13 @@ The user confirms that they:
 
 ## Security model
 
-- The proxy and its password are stored in `chrome.storage.local` in the Chrome profile, unencrypted
+- The endpoint stays in `chrome.storage.local`. New credentials expire when Chrome quits or the extension is reloaded, disabled or updated. If the route is still on, re-enter the login or turn it off.
+- Enabling **Save login on this device** saves the login without encryption in `chrome.storage.local` for automatic restart. Previously saved logins remain saved. For the current login, changing the checkbox moves it immediately, even when off. For a new draft it takes effect when you connect.
+- An HTTP proxy connection is not encrypted. Prefer an HTTPS proxy if your provider supports it.
 - The popup masks the password or a token used without a password.
 - Do not use the extension on shared or untrusted Chrome profiles where other people can open the popup
 - The extension checks Chrome's proxy settings, the challenge type, host and port before supplying credentials. It does not answer website login prompts.
-- Session-only hashed server markers and salted login fingerprints help prevent cached-login conflicts. **Forget saved data** removes the fingerprints but retains the server markers until the session ends.
+- Salted login fingerprints stay in session memory. **Forget saved data** removes them. A local hash of each authentication endpoint survives extension reloads to prevent cached-login conflicts until the next browser startup.
 - If another extension or a policy takes over Chrome's proxy settings, the proxy turns off and credentials are no
   longer sent
 - For authenticated proxies, Incognito tabs require enabling **Allow in Incognito** on `chrome://extensions`; otherwise the proxy applies to regular windows only (`regular_only`)
@@ -113,6 +117,12 @@ This creates `dist/proxy-switcher.zip` with runtime files, documentation and lic
 5. Try the `Alt+Shift+P` shortcut to toggle the proxy without opening the popup
 6. Flip the toggle off and confirm the normal connection is back
 7. Use [TEST_CHECKLIST.md](TEST_CHECKLIST.md) for full manual verification
+
+### Automated checks
+
+Use Node.js 24 or later. Run `npm ci`, `npm run lint`, `npm run format`, `npm test`, `npm run test:coverage` and `./scripts/build.sh`.
+
+For a separate local integration run, use `npm run test:browser` **after building**. This optional test needs Playwright available to Node (set `NODE_PATH` to an existing external `node_modules` if needed), its Chromium binary or `CHROME_PATH` pointing to Chrome for Testing, OpenSSL with `-addext`, `unzip`, and IPv4/IPv6 loopback on macOS or Linux. It uses a temporary browser profile, generated credentials and a temporary certificate. It tests the extracted ZIP against local servers, including HTTP and HTTPS traffic during switches. No browser tooling ships in the ZIP.
 
 ## Files
 

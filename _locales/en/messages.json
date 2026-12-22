@@ -18,7 +18,7 @@
     "message": "This extension configures Chrome to use your proxy. It provides no servers, VPN, anonymity or access to restricted services. Follow applicable laws, website terms and your provider’s rules."
   },
   "storage": {
-    "message": "Chrome saves the proxy and password locally without encryption for automatic reconnection. Avoid shared devices. Forget saved data removes the extension’s copy. Fully quit Chrome to clear cached logins."
+    "message": "New logins last for this session unless you save them unencrypted in Chrome. Forget removes the extension’s copy. Fully quit Chrome to clear cached logins."
   },
   "agree": {
     "message": "I understand"
@@ -84,7 +84,7 @@
     "message": "New proxy unavailable. Previous proxy restored."
   },
   "authFail": {
-    "message": "Proxy authentication failed. Proxy turned off."
+    "message": "Proxy authentication failed. Correct the login or turn off the proxy."
   },
   "controlLost": {
     "message": "Another extension or a policy took over Chrome's proxy settings. Proxy turned off."
@@ -139,5 +139,23 @@
   },
   "editMasked": {
     "message": "Reveal the password to edit it or paste a new proxy."
+  },
+  "remember": {
+    "message": "Save login on this device (unencrypted)"
+  },
+  "httpNotice": {
+    "message": "HTTP does not encrypt the connection to the proxy. Use HTTPS if supported."
+  },
+  "pending": {
+    "message": "Configured"
+  },
+  "problem": {
+    "message": "Problem"
+  },
+  "unreachable": {
+    "message": "Proxy unreachable. Check the address and port."
+  },
+  "expired": {
+    "message": "Session ended. Paste the proxy login again or switch off."
   }
 }

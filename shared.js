@@ -34,8 +34,8 @@
     let username = "";
     let password = "";
 
-    // A URL path or query must not become credentials for a second host.
-    if (/(?:^|@)(?:[^/@?#:\\]+|\[[^\]]+\]):\d+[/?#\\]/.test(credentials)) {
+    // Never let a second authority or a path turn the first host into a password.
+    if (/[@/?#\\]/.test(credentials)) {
       throw new Error(message(endpoint.includes(":") ? "ambiguous" : "path"));
     }
     if (at >= 0) {
@@ -43,6 +43,7 @@
       if (separator <= 0) throw new Error(message("pair"));
       username = decodeCredential(credentials.slice(0, separator));
       password = decodeCredential(credentials.slice(separator + 1));
+      if (username.includes(MASK) || password.includes(MASK)) throw new Error(message("editMasked"));
       if (CONTROL_CHARS.test(username) || CONTROL_CHARS.test(password)) {
         throw new Error(message("encoding"));
       }
@@ -59,6 +60,9 @@
     if (!url.hostname) throw new Error(message("host"));
     const port = Number(endpoint.match(/:(\d+)$/)?.[1]);
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(message("port"));
+    // URL also accepts octal, hex and shorthand IPv4 literals. Don't silently change a pasted IP.
+    if (/^\d+(\.\d+){3}$/.test(url.hostname) && endpoint.slice(0, endpoint.lastIndexOf(":")) !== url.hostname)
+      throw new Error(message("ambiguous"));
     return { scheme, username, password, host: url.hostname, port };
   }
 
@@ -87,20 +91,10 @@
 
     // Common seller format: host:port:user:pass (the password may contain colons).
     const parts = raw.split(":");
-    const isIpv4Host = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(parts[0]);
-    const endsWithAtHostPort = /@(?:\[[^\]]+\]|[^@/:]+):\d+\/?$/.test(raw);
-    if (
-      !isIpv4Host &&
-      (parts[0].includes(".") || parts[0].toLowerCase() === "localhost") &&
-      /^\d+$/.test(parts[1]) &&
-      endsWithAtHostPort &&
-      parts[2]?.includes("@")
-    ) {
-      throw new Error(message("ambiguous"));
-    }
-    const looksLikeUserAtHost =
-      !isIpv4Host && endsWithAtHostPort && (parts[2]?.includes("@") || !parts[0].includes("."));
-    if (parts.length >= 4 && /^\d+$/.test(parts[1]) && !looksLikeUserAtHost) {
+    if (parts.length >= 4 && /^\d+$/.test(parts[1]) && !parts[0].startsWith("[")) {
+      // Both host:port:user:pass and user:pass@host:port may be valid. Never pick one by guessing.
+      if (/@(?:\[[^\]]+\]|[^@/:?#\\]+):\d+\/?$/.test(raw) || /[/?#@\\]/.test(parts[0]))
+        throw new Error(message("ambiguous"));
       const [host, port, username, ...password] = parts;
       const credentials = `${encodeURIComponent(username)}:${encodeURIComponent(password.join(":"))}`;
       return parseProxyUrl(`http://${credentials}@${host}:${port}`);
@@ -120,15 +114,19 @@
     return `${proxy.scheme}://${auth}${proxy.host}:${proxy.port}`;
   }
 
+  function serverHost(host) {
+    return host.toLowerCase().replace(/^\[(.+)\]$/, "$1");
+  }
+
   function buildProxyConfig(proxy) {
     return {
       mode: "fixed_servers",
       rules: {
-        singleProxy: { scheme: proxy.scheme, host: proxy.host, port: proxy.port },
+        singleProxy: { scheme: proxy.scheme, host: serverHost(proxy.host), port: proxy.port },
         bypassList: [...BYPASS_LIST],
       },
     };
   }
 
-  globalThis.ProxyShared = { message, MASK, SCHEMES, parseProxyInput, formatProxyString, buildProxyConfig };
+  globalThis.ProxyShared = { message, MASK, SCHEMES, serverHost, parseProxyInput, formatProxyString, buildProxyConfig };
 })();

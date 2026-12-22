@@ -78,15 +78,22 @@ function createChromeMock({
 } = {}) {
   const calls = [];
   const onChanged = createEvent();
-  let proxyValue = local.active && local.proxy ? { mode: "fixed_servers", rules: { singleProxy: local.proxy } } : null;
+  const scopes = {};
+  if (local.active && local.proxy) {
+    scopes[local.regularOnly ? "regular_only" : "regular"] = {
+      mode: "fixed_servers",
+      rules: { singleProxy: local.proxy },
+    };
+  }
   const settingsCall = (name, error) => (details, callback) => {
     calls.push({ name, details });
     if (name === hang) {
       return; // Simulates a Chrome API that never answers.
     }
     chrome.runtime.lastError = error ? { message: error } : null;
-    if (!error && name === "set") proxyValue = details.value;
-    if (!error && name === "clear") proxyValue = null;
+    if (!error && name === "set") scopes[details.scope] = details.value;
+    if (!error && name === "clear") delete scopes[details.scope];
+    const proxyValue = scopes.regular_only || scopes.regular || null;
     callback(name === "get" ? { value: proxyValue, levelOfControl: chrome.proxy.levelOfControl } : undefined);
     chrome.runtime.lastError = null;
   };

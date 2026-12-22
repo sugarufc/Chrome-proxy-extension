@@ -1,5 +1,15 @@
 # Release Notes
 
+## 4.3.1
+
+**Release date:** not released yet
+
+- **Routing:** install the replacement before clearing the previous Chrome scope. Repeated authentication failures leave the proxy configured, not switched off. Recovery uses the last working proxy, including after several quick switches.
+- **Login storage:** new logins use session memory by default. The optional unencrypted local setting restores automatic login across restarts. Existing saved logins remain saved. Forget removes credentials; cached-login protections survive an extension reload until browser restart.
+- **Status:** distinguish applied settings from successful page loads. Report repeated proxy failures and clear warnings on recovery without probes or extra permissions.
+- **Input:** handle IPv6 literals in Chrome settings and reject ambiguous server addresses. Percent-encode reserved characters in URL credentials.
+- **Verification:** local browser tests exercise the built ZIP with HTTP, HTTPS, IPv6, concurrent authentication, switching under load and restarts.
+
 ## 4.3.0
 
 **Release date:** not released yet

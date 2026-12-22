@@ -18,7 +18,7 @@
     "message": "A extensão configura seu proxy no Chrome. Não oferece servidores, VPN, anonimato ou acesso a serviços restritos. Respeite as leis e as regras dos sites e do provedor."
   },
   "storage": {
-    "message": "O Chrome salva endereço e senha localmente sem criptografia para reconectar. Evite dispositivos compartilhados. Excluir dados remove a cópia da extensão. Feche totalmente o Chrome para limpar o cache de login."
+    "message": "Novas credenciais duram uma sessão, a menos que sejam salvas sem criptografia no Chrome. Excluir remove a cópia da extensão. Feche totalmente o Chrome para limpar o cache."
   },
   "agree": {
     "message": "Entendi"
@@ -84,7 +84,7 @@
     "message": "Novo proxy indisponível. Proxy anterior restaurado."
   },
   "authFail": {
-    "message": "Falha na autenticação. Proxy desativado."
+    "message": "Falha de autenticação. Corrija os dados ou desligue o proxy."
   },
   "controlLost": {
     "message": "Outra extensão ou política assumiu o controle. Proxy desativado."
@@ -139,5 +139,23 @@
   },
   "editMasked": {
     "message": "Mostre a senha para editar ou cole outro proxy."
+  },
+  "remember": {
+    "message": "Salvar credenciais sem criptografia"
+  },
+  "httpNotice": {
+    "message": "HTTP não criptografa a conexão com o proxy. Use HTTPS se disponível."
+  },
+  "pending": {
+    "message": "Configurado"
+  },
+  "problem": {
+    "message": "Erro"
+  },
+  "unreachable": {
+    "message": "Proxy inacessível. Verifique o endereço e a porta."
+  },
+  "expired": {
+    "message": "Sessão encerrada. Cole o proxy com as credenciais ou desligue-o."
   }
 }

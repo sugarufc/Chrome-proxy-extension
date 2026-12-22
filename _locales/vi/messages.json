@@ -18,7 +18,7 @@
     "message": "Tiện ích chỉ thiết lập proxy của bạn trong Chrome. Tiện ích không cung cấp máy chủ, VPN, tính ẩn danh hoặc quyền truy cập dịch vụ bị hạn chế. Hãy tuân thủ pháp luật, điều khoản trang web và quy định của nhà cung cấp."
   },
   "storage": {
-    "message": "Chrome lưu địa chỉ và mật khẩu cục bộ, không mã hóa để tự kết nối lại. Tránh dùng thiết bị chung. Xóa dữ liệu sẽ xóa bản lưu của tiện ích. Thoát hẳn Chrome để xóa bộ nhớ đệm đăng nhập."
+    "message": "Thông tin đăng nhập mới chỉ dùng trong phiên này trừ khi bạn lưu không mã hóa trong Chrome. Xóa dữ liệu sẽ xóa bản sao của tiện ích. Thoát hẳn Chrome để xóa bộ nhớ đệm."
   },
   "agree": {
     "message": "Tôi đã hiểu"
@@ -84,7 +84,7 @@
     "message": "Proxy mới không khả dụng. Đã khôi phục proxy trước."
   },
   "authFail": {
-    "message": "Xác thực thất bại. Đã tắt proxy."
+    "message": "Xác thực thất bại. Sửa thông tin đăng nhập hoặc tắt proxy."
   },
   "controlLost": {
     "message": "Tiện ích khác hoặc chính sách đã thay đổi cài đặt. Đã tắt proxy."
@@ -139,5 +139,23 @@
   },
   "editMasked": {
     "message": "Hiện mật khẩu để sửa hoặc dán proxy mới."
+  },
+  "remember": {
+    "message": "Lưu thông tin đăng nhập không mã hóa"
+  },
+  "httpNotice": {
+    "message": "HTTP không mã hóa kết nối đến proxy. Hãy dùng HTTPS nếu có."
+  },
+  "pending": {
+    "message": "Đã thiết lập"
+  },
+  "problem": {
+    "message": "Lỗi"
+  },
+  "unreachable": {
+    "message": "Không thể kết nối proxy. Kiểm tra địa chỉ và cổng."
+  },
+  "expired": {
+    "message": "Phiên đã kết thúc. Dán lại thông tin đăng nhập hoặc tắt proxy."
   }
 }

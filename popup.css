@@ -241,6 +241,10 @@ h2 {
   background: var(--green);
 }
 
+.dot-pending {
+  background: var(--accent);
+}
+
 .dot-error {
   background: var(--red);
 }
@@ -437,6 +441,22 @@ input:focus {
   width: auto;
   height: auto;
   margin-top: 2px;
+}
+
+.login-options {
+  display: grid;
+  gap: 5px;
+}
+
+.login-options label {
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.login-options input {
+  margin: 2px 0 0;
+  accent-color: var(--accent);
 }
 
 .error-message {

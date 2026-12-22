@@ -2,7 +2,7 @@
 
 importScripts("shared.js");
 
-const { message: t, parseProxyInput, formatProxyString, buildProxyConfig } = ProxyShared;
+const { message: t, serverHost, parseProxyInput, formatProxyString, buildProxyConfig } = ProxyShared;
 
 const AUTH_RETRY_LIMIT = 2;
 const AUTH_ATTEMPTS_MAX = 4096;
@@ -56,12 +56,58 @@ function invalidateAuth() {
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && (changes.proxy || changes.active)) invalidateAuth();
+  if (area === "local" && (changes.proxy || changes.active)) {
+    if (changes.active) monitoring = Boolean(changes.active.newValue);
+    invalidateAuth();
+  }
 });
+
+// A session login is linked to exactly one saved endpoint, never to the next draft.
+async function readState() {
+  const state = await local.get(["active", "proxy", "disclaimerAccepted", "lastError", "health", "regularOnly"]);
+  const key = state.proxy?.sessionKey;
+  state.remember = Boolean(state.proxy?.username && !key);
+  if (key) {
+    const login = (await withTimeout(chrome.storage.session.get(key), 2000))[key];
+    if (login) state.proxy = { ...state.proxy, ...login };
+    else state.missing = true;
+  }
+  return state;
+}
+
+async function saveProxy(proxy, remember, changes = {}) {
+  const { scheme, host, port, username, password } = proxy;
+  let record = { scheme, host, port, username, password };
+  if (username && !remember) {
+    const sessionKey = "login:" + crypto.randomUUID();
+    await withTimeout(chrome.storage.session.set({ [sessionKey]: { username, password } }));
+    record = { scheme, host, port, sessionKey };
+  }
+  try {
+    await local.set({ proxy: record, ...changes });
+  } catch (error) {
+    if (record.sessionKey) await withTimeout(chrome.storage.session.remove(record.sessionKey));
+    throw error;
+  }
+}
+
+async function removeSessionLogin(proxy) {
+  if (proxy?.sessionKey) await withTimeout(chrome.storage.session.remove(proxy.sessionKey));
+}
+
+async function changeLoginStorage(message) {
+  const { proxy, remember } = await readState();
+  // A stale popup cannot change the storage choice for a different login.
+  if (!proxy?.username || formatProxyString(proxy) !== message.input) throw new Error(t("invalid"));
+  const persist = message.remember === true;
+  if (persist === remember) return;
+  await saveProxy(proxy, persist);
+  await removeSessionLogin(proxy);
+}
 
 function readAuth() {
   if (!authState) {
-    const read = withTimeout(chrome.storage.local.get(["active", "proxy"]), 3000);
+    const read = withTimeout(readState(), 3000);
     authState = read;
     read.catch(() => {
       if (authState === read) authState = undefined;
@@ -80,12 +126,17 @@ async function digest(text) {
 const CACHE_PREFIX = "authEndpoint:";
 async function checkLogin(proxy, remember = false) {
   const key = CACHE_PREFIX + (await digest(proxyLabel(proxy)));
-  const previous = (await withTimeout(chrome.storage.session.get(key), 2000))[key];
+  const [session, disk] = await Promise.all([withTimeout(chrome.storage.session.get(key), 2000), local.get(key)]);
+  const previous = session[key];
   if (previous) {
     if (!previous.salt || previous.hash !== (await digest(previous.salt + formatProxyString(proxy))))
       throw new Error(CACHE_WARNING);
+  } else if (disk[key]) {
+    // Reloading the extension clears session storage but not Chrome's HTTP auth cache.
+    throw new Error(CACHE_WARNING);
   } else if (remember) {
     const salt = crypto.randomUUID();
+    await local.set({ [key]: true });
     await withTimeout(
       chrome.storage.session.set({ [key]: { salt, hash: await digest(salt + formatProxyString(proxy)) } }),
       2000,
@@ -94,62 +145,93 @@ async function checkLogin(proxy, remember = false) {
   }
 }
 
-async function forgetLogins() {
-  const records = await withTimeout(chrome.storage.session.get(null));
-  const markers = Object.keys(records)
-    .filter((key) => key.startsWith(CACHE_PREFIX))
-    .map((key) => [key, true]);
-  if (markers.length) await withTimeout(chrome.storage.session.set(Object.fromEntries(markers)));
+// Worker wakeups and extension updates are not new browser sessions.
+async function expireMarkers() {
+  const [records, session] = await Promise.all([local.get(null), withTimeout(chrome.storage.session.get(null))]);
+  const keys = Object.keys(records).filter((key) => key.startsWith(CACHE_PREFIX) && !session[key]);
+  if (keys.length) await local.remove(keys);
 }
 
-function stopWatching() {
-  if (!pendingSwitch) return;
-  clearTimeout(pendingSwitch.timer);
-  chrome.webRequest.onBeforeRequest.removeListener(trackNavigation);
-  chrome.webRequest.onCompleted.removeListener(finishNavigation);
-  chrome.webRequest.onErrorOccurred.removeListener(failNavigation);
+async function forgetLogins() {
+  const records = await local.get(null);
+  const keys = Object.keys(records).filter((key) => key !== "disclaimerAccepted" && !key.startsWith(CACHE_PREFIX));
+  await local.remove(keys);
+  await withTimeout(chrome.storage.session.clear());
+}
+
+// Only top-level navigations count. Never store URLs or make a probe request.
+const navigationFilter = { urls: ["http://*/*", "https://*/*"], types: ["main_frame"] };
+const navigations = new Set();
+let routeGeneration = 0;
+let changing = false;
+let monitoring;
+
+function resetRoute() {
+  routeGeneration++;
+  clearTimeout(pendingSwitch?.timer);
   pendingSwitch = undefined;
+  navigations.clear();
+  invalidateAuth();
+  authAttempts.clear();
+  authFailing = false;
 }
 
 function trackNavigation({ requestId, url }) {
-  if (!pendingSwitch) return;
-  // Direct connections cannot confirm whether the new server is reachable.
+  if (changing || monitoring === false) return;
+  navigations.delete(requestId);
   if (url) {
     const host = new URL(url).hostname;
-    if (!host.includes(".") || host.endsWith(".localhost") || host.startsWith("127.")) return;
+    if (
+      (!host.includes(".") && !host.startsWith("[")) ||
+      host.endsWith(".localhost") ||
+      /^(127\.|169\.254\.|\[::1\]|\[fe[89ab])/i.test(host)
+    )
+      return;
   }
-  pendingSwitch.requests.add(requestId);
+  if (navigations.size >= 512) navigations.delete(navigations.values().next().value);
+  navigations.add(requestId);
 }
 
-function finishNavigation({ requestId, statusCode, fromCache }) {
-  if (pendingSwitch?.requests.delete(requestId) && !fromCache && statusCode !== 407) stopWatching();
-}
-
-function failNavigation({ requestId, error }) {
-  const attempt = pendingSwitch;
-  if (!attempt?.requests.delete(requestId) || error !== "net::ERR_PROXY_CONNECTION_FAILED") return;
+function finishNavigation({ requestId, fromCache, statusCode, error, incognito }) {
+  if (!navigations.delete(requestId) || fromCache || changing) return;
+  const failed = error === "net::ERR_PROXY_CONNECTION_FAILED" || error === "net::ERR_PROXY_CERTIFICATE_INVALID";
+  if (!failed && (error || !(statusCode >= 200 && statusCode < 400))) return;
+  const generation = routeGeneration;
   return exclusive(async () => {
-    if (attempt !== pendingSwitch) return;
-    if (!matchesProxy(await proxySettings("get", {}), attempt.next) || attempt !== pendingSwitch) return;
-    await rollbackSwitch(attempt.previous);
+    if (generation !== routeGeneration) return;
+    const state = await readAuth();
+    monitoring = Boolean(state.active && state.proxy);
+    if (!monitoring || state.missing || state.health === "blocked" || (incognito && state.regularOnly)) return;
+    if (!failed && state.health === "ok") return;
+    if (failed && state.health === "unreachable") return;
+    if (!matchesProxy(await proxySettings("get", {}), state.proxy)) return;
+    if (failed && pendingSwitch) return rollbackSwitch();
+    const health = failed ? (state.health === "suspect" ? "unreachable" : "suspect") : "ok";
+    const warning = health === "unreachable" ? t("unreachable") : "";
+    // Keep an unread rollback notice, but never replay one the popup has acknowledged.
+    const update = { health };
+    if (warning || state.health === "unreachable") update.lastError = warning;
+    await local.set(update);
+    if (!failed) {
+      clearTimeout(pendingSwitch?.timer);
+      pendingSwitch = undefined;
+    }
+    state.health = health;
+    setIcon(true, warning, proxyLabel(state.proxy));
   });
 }
 
-// Listen only during a switch. Never retain URLs or issue a test request.
-function watchSwitch(previous, next) {
-  const filter = { urls: ["http://*/*", "https://*/*"], types: ["main_frame"] };
-  pendingSwitch = { previous, next, requests: new Set(), timer: setTimeout(stopWatching, SWITCH_WINDOW_MS) };
-  pendingSwitch.timer.unref?.();
-  chrome.webRequest.onBeforeRequest.addListener(trackNavigation, filter);
-  chrome.webRequest.onCompleted.addListener(finishNavigation, filter);
-  chrome.webRequest.onErrorOccurred.addListener(failNavigation, filter);
+function watchSwitch(previous) {
+  const timer = setTimeout(() => {
+    pendingSwitch = undefined;
+  }, SWITCH_WINDOW_MS);
+  timer.unref?.();
+  pendingSwitch = { previous, timer };
 }
 
-async function rollbackSwitch(previous) {
-  stopWatching();
-  await connectProxy(previous, false);
-  await local.set({ lastError: RESTORED_MESSAGE });
-  setIcon(true, RESTORED_MESSAGE, proxyLabel(previous));
+async function rollbackSwitch() {
+  const { proxy, remember } = pendingSwitch.previous;
+  await connectProxy(proxy, remember, true);
 }
 
 function proxyLabel(proxy) {
@@ -205,7 +287,6 @@ const local = {
   get: (keys) => withTimeout(chrome.storage.local.get(keys)),
   set: (values) => withTimeout(chrome.storage.local.set(values)),
   remove: (keys) => withTimeout(chrome.storage.local.remove(keys)),
-  clear: () => withTimeout(chrome.storage.local.clear()),
 };
 
 // Bound each API wait so a timed-out task cannot resume alongside a newer task.
@@ -260,79 +341,84 @@ function setIcon(active, error = "", label = "") {
   });
 }
 
-async function applyProxy(proxy) {
-  const incognitoAllowed = await withTimeout(hasIncognitoAccess());
-  const useRegularOnly = Boolean(proxy.username) && !incognitoAllowed;
-  const scope = useRegularOnly ? "regular_only" : "regular";
-  const { regularOnly } = await local.get("regularOnly");
-
-  if (useRegularOnly) {
-    if (!regularOnly) {
-      await proxySettings("clear", { scope: "regular" });
-      await local.set({ regularOnly: true });
-    }
-  } else if (regularOnly) {
-    await proxySettings("clear", { scope: "regular_only" });
-    await local.remove("regularOnly");
-  }
-
+async function applyProxy(proxy, previousScope) {
+  const hasLogin = Boolean(proxy.username || proxy.sessionKey);
+  const regularOnly = hasLogin && !(await withTimeout(hasIncognitoAccess()));
+  const scope = regularOnly ? "regular_only" : "regular";
+  // regular_only wins over regular. Install the replacement BEFORE clearing
+  // the other scope so Chrome never sees a gap between two fixed servers.
   await proxySettings("set", { value: buildProxyConfig(proxy), scope });
-  if (!matchesProxy(await proxySettings("get", {}), proxy)) {
-    throw new Error(t("manage"));
+  if (previousScope === undefined || Boolean(previousScope) !== regularOnly) {
+    await proxySettings("clear", { scope: regularOnly ? "regular" : "regular_only" });
   }
+  const settings = await proxySettings("get", {});
+  if (!matchesProxy(settings, proxy)) {
+    throw new Error(t(settings.levelOfControl === CONTROLLED ? "invalid" : "manage"));
+  }
+  return regularOnly;
 }
 
-async function clearProxy() {
-  const { regularOnly } = await local.get("regularOnly");
-  await proxySettings("clear", { scope: "regular" });
-  if (regularOnly) {
-    await proxySettings("clear", { scope: "regular_only" });
-    await local.remove("regularOnly");
-  }
+async function clearProxy(regularOnly = false) {
+  // Clear the active scope last. If either call fails, it remains in force.
+  await proxySettings("clear", { scope: regularOnly ? "regular" : "regular_only" });
+  await proxySettings("clear", { scope: regularOnly ? "regular_only" : "regular" });
 }
 
 async function turnOff(error = "") {
-  stopWatching();
-  invalidateAuth();
-  authAttempts.clear();
+  const previous = await local.get(["active", "lastError", "health", "regularOnly"]);
+  changing = true;
+  resetRoute();
   try {
-    await clearProxy();
+    // Don't remove the route when the user's choice cannot be saved.
+    await local.set({ active: false, health: "off", lastError: error });
+    try {
+      await clearProxy(previous.regularOnly);
+    } catch (failure) {
+      await local.set(previous);
+      throw failure;
+    }
+    monitoring = false;
+    setIcon(false, error);
   } finally {
-    authFailing = false;
+    changing = false;
+    invalidateAuth();
   }
-  await local.set({ active: false, lastError: error });
-  setIcon(false, error);
 }
 
-async function connectProxy(proxy, allowRollback = true) {
+async function connectProxy(proxy, remember = false, restoring = false) {
   await checkLogin(proxy);
-  stopWatching();
-  invalidateAuth();
-  authFailing = false;
-  authAttempts.clear();
-  const previous = await local.get(["active", "proxy"]);
-  await local.set({ proxy, active: true, lastError: "" });
+  const previous = await readState();
+  const fallback = previous.active && previous.health === "ok" ? previous : pendingSwitch?.previous;
+  const notice = restoring ? RESTORED_MESSAGE : "";
+  changing = true;
+  resetRoute();
   try {
-    await applyProxy(proxy);
+    const regularOnly = await applyProxy(proxy, Boolean(previous.regularOnly));
+    await saveProxy(proxy, remember, { active: true, regularOnly, health: "pending", lastError: notice });
   } catch (error) {
     deadline = Math.max(deadline, Date.now() + 3000);
-    if (allowRollback && previous.active && previous.proxy) {
-      await local.set({ proxy: previous.proxy });
+    if (previous.active && previous.proxy) {
       try {
         await applyProxy(previous.proxy);
-        setIcon(true, "", proxyLabel(previous.proxy));
+        setIcon(true, previous.lastError, proxyLabel(previous.proxy));
       } catch {
-        await turnOff(t("restoreFailed"));
+        await local.set({ health: "unreachable", lastError: t("restoreFailed") });
+        setIcon(true, t("restoreFailed"));
       }
     } else {
-      await turnOff(error.message);
+      await clearProxy();
+      await local.set({ active: false, lastError: error.message });
+      setIcon(false, error.message);
     }
     throw error;
+  } finally {
+    changing = false;
+    invalidateAuth();
   }
-  if (allowRollback && previous.active && previous.proxy && proxyLabel(previous.proxy) !== proxyLabel(proxy)) {
-    watchSwitch(previous.proxy, proxy);
-  }
-  setIcon(true, "", proxyLabel(proxy));
+  if (!restoring && fallback && proxyLabel(fallback.proxy) !== proxyLabel(proxy)) watchSwitch(fallback);
+  monitoring = true;
+  setIcon(true, notice, proxyLabel(proxy));
+  await removeSessionLogin(previous.proxy);
 }
 
 function matchesProxy(settings, proxy) {
@@ -340,21 +426,43 @@ function matchesProxy(settings, proxy) {
   return (
     settings.levelOfControl === CONTROLLED &&
     settings.value?.mode === "fixed_servers" &&
-    server?.host === proxy.host &&
+    server?.host &&
+    serverHost(server.host) === serverHost(proxy.host) &&
     server.port === proxy.port &&
     (server.scheme || "http") === proxy.scheme
   );
 }
 
-async function getStatus(opened = false) {
+async function getStatus(opened = false, verify = false) {
   const [state, incognitoAllowed, shortcut] = await Promise.all([
-    local.get(["disclaimerAccepted", "active", "proxy", "lastError"]),
+    readState(),
     withTimeout(hasIncognitoAccess(), 1000).catch(() => false),
     (shortcutLabel ??= withTimeout(getShortcutLabel(), 1000).catch(() => "")),
   ]);
-  const active = Boolean(state.active && state.proxy);
-  const label = proxyLabel(state.proxy);
+  let active = Boolean(state.active && state.proxy);
+  let label = proxyLabel(state.proxy);
+  if (verify && active) {
+    const settings = await proxySettings("get", {});
+    const server = settings.value?.rules?.singleProxy;
+    if (settings.levelOfControl !== CONTROLLED) {
+      await turnOff(CONTROL_LOST_MESSAGE);
+      active = false;
+      state.lastError = CONTROL_LOST_MESSAGE;
+    } else if (!matchesProxy(settings, state.proxy)) {
+      // Do not clear an unexpected live route merely because the popup was opened.
+      active = Boolean(server);
+      if (server)
+        label = proxyLabel({
+          ...server,
+          scheme: server.scheme || "http",
+          host: server.host.includes(":") ? "[" + serverHost(server.host) + "]" : server.host,
+        });
+      state.health = "unreachable";
+      state.lastError = t("restoreFailed");
+    }
+  }
   const error = state.lastError || "";
+  monitoring = active;
   // A rollback is a notice about the switch, not a fault on the restored server.
   const acknowledge = opened && active && error === RESTORED_MESSAGE;
   if (acknowledge) await local.remove("lastError");
@@ -364,9 +472,11 @@ async function getStatus(opened = false) {
     accepted: Boolean(state.disclaimerAccepted),
     active,
     label,
-    input: formatProxyString(state.proxy),
+    input: state.missing ? "" : formatProxyString(state.proxy),
+    remember: state.remember,
+    health: active ? state.health || "pending" : "off",
     error,
-    incognitoNotice: Boolean(active && state.proxy && state.proxy.username && !incognitoAllowed),
+    incognitoNotice: Boolean(active && (state.proxy?.username || state.missing) && !incognitoAllowed),
     shortcut,
   };
 }
@@ -417,36 +527,46 @@ async function migrateOldData() {
   }
 }
 
-// Chrome keeps the proxy across restarts, but re-applying it makes the state authoritative.
-async function restore() {
-  authFailing = false;
+async function restore(startup = false) {
+  resetRoute();
+  if (startup) await expireMarkers();
   await migrateOldData();
-  const { active, proxy } = await local.get(["active", "proxy"]);
-
+  const state = await readState();
+  const { active, proxy } = state;
+  monitoring = Boolean(active && proxy);
   if (!(active && proxy)) {
     await clearProxy();
     await local.set({ active: false, lastError: "" });
     setIcon(false);
     return;
   }
-
   try {
+    const regularOnly = await applyProxy(proxy);
+    if (state.missing) throw new Error(t("expired"));
     await checkLogin(proxy);
-    await applyProxy(proxy);
-    await local.set({ lastError: "" });
+    if (!startup && state.health === "blocked") throw new Error(state.lastError || AUTH_FAILURE_MESSAGE);
+    await local.set({ lastError: "", health: "pending", regularOnly });
     setIcon(true, "", proxyLabel(proxy));
   } catch (error) {
-    await turnOff(error.message);
+    // A restart without session credentials must not silently enable a direct connection.
+    await blockLogin(proxy, error.message);
+  } finally {
+    invalidateAuth();
   }
 }
 
+async function blockLogin(proxy, message) {
+  await local.set({ health: "blocked", lastError: message });
+  setIcon(true, message, proxyLabel(proxy));
+}
+
 async function toggleFromShortcut() {
-  const { disclaimerAccepted, active, proxy } = await local.get(["disclaimerAccepted", "active", "proxy"]);
+  const { disclaimerAccepted, active, proxy, missing, remember } = await readState();
   if (active) {
     await turnOff();
     return;
   }
-  if (!disclaimerAccepted || !proxy) {
+  if (!disclaimerAccepted || !proxy || missing) {
     if (chrome.action && typeof chrome.action.openPopup === "function") {
       try {
         await withTimeout(chrome.action.openPopup());
@@ -458,32 +578,46 @@ async function toggleFromShortcut() {
   }
 
   try {
-    await connectProxy(proxy);
-  } catch (_error) {
-    // connectProxy has already turned the proxy off and flagged the icon.
+    await connectProxy(proxy, remember);
+  } catch (error) {
+    setIcon(false, error.message);
   }
+}
+
+async function releaseRejected(snapshot, generation) {
+  if (generation !== authGeneration || snapshot.outstanding?.size !== 0) return;
+  const key = await snapshot.guard;
+  if (!key) return;
+  await local.remove(key);
+  await withTimeout(chrome.storage.session.remove(key));
 }
 
 async function respondToAuth(details) {
   if (details.isProxy !== true || !details.challenger) {
     return {};
   }
-  if (authFailing) {
-    return { cancel: true };
-  }
-
+  // A new server can challenge immediately, before its storage write completes.
+  if (changing) await withTimeout(queue, 2000);
+  if (changing) return { cancel: true };
   const generation = authGeneration;
   const snapshot = await readAuth();
   const { active, proxy } = snapshot;
-  // Only the configured proxy gets the credentials, never a website asking for a login.
-  const isOurProxy =
-    String(details.challenger.host).toLowerCase() === proxy?.host &&
-    active &&
-    proxy &&
-    proxy.username &&
-    Number(details.challenger.port) === proxy.port;
-  if (!isOurProxy) {
+  if (
+    !active ||
+    !proxy ||
+    serverHost(String(details.challenger.host)) !== serverHost(proxy.host) ||
+    Number(details.challenger.port) !== proxy.port
+  )
     return {};
+  if (snapshot.missing) return { cancel: true };
+  if (!proxy.username) return {};
+  if (generation !== authGeneration) return { cancel: true };
+  // A repeated challenge for the same request means Chrome rejected that attempt.
+  // Never unlock a login while another request could have succeeded.
+  const refused = snapshot.outstanding?.delete(details.requestId);
+  if (authFailing || snapshot.health === "blocked") {
+    if (refused && !snapshot.outstanding.size) await exclusive(() => releaseRejected(snapshot, generation));
+    return { cancel: true };
   }
   // Share an in-flight check across a burst, never reuse a completed ownership decision.
   snapshot.check ??= proxySettings("get", {}, 3000).finally(() => {
@@ -506,20 +640,14 @@ async function respondToAuth(details) {
     authFailing = true;
     try {
       await exclusive(async () => {
-        const current = await local.get(["active", "proxy"]);
-        if (
-          generation !== authGeneration ||
-          !current.active ||
-          formatProxyString(current.proxy) !== formatProxyString(proxy)
-        )
-          return;
-        if (pendingSwitch) await rollbackSwitch(pendingSwitch.previous);
-        else await turnOff(AUTH_FAILURE_MESSAGE);
-        // A single, definitively rejected first login was never accepted. Do not
-        // release an earlier worker's marker or one shared by other requests.
-        if (snapshot.onlyRequest === details.requestId) {
-          const key = await snapshot.guard;
-          if (key) await withTimeout(chrome.storage.session.remove(key));
+        if (generation !== authGeneration) return;
+        const current = await readState();
+        if (!current.active || formatProxyString(current.proxy) !== formatProxyString(proxy)) return;
+        await releaseRejected(snapshot, generation);
+        if (pendingSwitch) await rollbackSwitch();
+        else {
+          snapshot.health = "blocked";
+          await blockLogin(proxy, AUTH_FAILURE_MESSAGE);
         }
       });
     } catch {
@@ -535,45 +663,37 @@ async function respondToAuth(details) {
     // Serialize the first fingerprint write with switches and Forget. Later
     // challenges for this generation reuse the result without joining the queue.
     snapshot.guard ??= exclusive(() => (generation === authGeneration ? checkLogin(proxy, true) : undefined));
-    await snapshot.guard;
+    const key = await snapshot.guard;
+    if (key && snapshot.outstanding === undefined) snapshot.outstanding = new Set();
   } catch {
     if (generation === authGeneration) invalidateAuth();
     return { cancel: true };
   }
   if (authFailing || generation !== authGeneration) return { cancel: true };
-  if (snapshot.onlyRequest === undefined) snapshot.onlyRequest = details.requestId;
-  else if (snapshot.onlyRequest !== details.requestId) snapshot.onlyRequest = null;
+  if (snapshot.outstanding) {
+    if (snapshot.outstanding.size >= AUTH_ATTEMPTS_MAX) snapshot.outstanding = null;
+    else snapshot.outstanding.add(details.requestId);
+  }
   return { authCredentials: { username: proxy.username, password: proxy.password } };
 }
 
 const COMMANDS = {
-  getStatus: async () => {
+  getStatus: () => {
     shortcutLabel = undefined;
-    const { active, proxy } = await local.get(["active", "proxy"]);
-    if (active && proxy && !matchesProxy(await proxySettings("get", {}), proxy)) await turnOff(CONTROL_LOST_MESSAGE);
   },
   acceptDisclaimer: () => local.set({ disclaimerAccepted: true }),
+  setRemember: changeLoginStorage,
   connect: async (message) => {
     const { disclaimerAccepted } = await local.get("disclaimerAccepted");
     if (!disclaimerAccepted) {
       throw new Error(t("disclaimer"));
     }
-    await connectProxy(parseProxyInput(message.input));
+    await connectProxy(parseProxyInput(message.input), message.remember === true);
   },
   disconnect: () => turnOff(),
   forget: async () => {
-    stopWatching();
-    invalidateAuth();
-    authFailing = false;
-    authAttempts.clear();
-    await clearProxy();
-    const { disclaimerAccepted } = await local.get("disclaimerAccepted");
+    await turnOff();
     await forgetLogins();
-    await local.clear();
-    if (disclaimerAccepted) {
-      await local.set({ disclaimerAccepted: true });
-    }
-    setIcon(false);
   },
 };
 
@@ -587,9 +707,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   exclusive(async () => {
     try {
       await command(message);
-      return { ok: true, status: await getStatus(message.command === "getStatus" && message.opened) };
+      const refresh = message.command === "getStatus";
+      return { ok: true, status: await getStatus(refresh && message.opened, refresh) };
     } catch (error) {
-      const status = await getStatus().catch(() => null);
+      const status = await getStatus(false, true).catch(() => null);
       return { ok: false, error: error.message || t("generic"), ...(status ? { status } : {}) };
     }
   }).then(
@@ -599,10 +720,16 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   return true;
 });
 
+// Keep registration order stable across worker restarts. Removing and re-adding
+// these listeners can lose the first navigation on wakeup. Skip work when off.
+chrome.webRequest.onBeforeRequest.addListener(trackNavigation, navigationFilter);
+chrome.webRequest.onCompleted.addListener(finishNavigation, navigationFilter);
+chrome.webRequest.onErrorOccurred.addListener(finishNavigation, navigationFilter);
+
 chrome.webRequest.onAuthRequired.addListener(
   (details, callback) => {
     respondToAuth(details)
-      .catch(() => ({}))
+      .catch(() => (details.isProxy ? { cancel: true } : {}))
       .then(callback);
   },
   { urls: ["<all_urls>"] },
@@ -626,5 +753,7 @@ chrome.commands.onCommand.addListener((command) =>
   command === "toggle-proxy" ? exclusive(toggleFromShortcut) : undefined,
 );
 
-chrome.runtime.onInstalled.addListener(() => exclusive(restore));
-chrome.runtime.onStartup.addListener(() => exclusive(restore));
+// A command-line unpacked extension can get "install" instead of onStartup on relaunch.
+// Never expire the cache protection on "update" (including the Reload button).
+chrome.runtime.onInstalled.addListener((details) => exclusive(() => restore(details?.reason === "install")));
+chrome.runtime.onStartup.addListener(() => exclusive(() => restore(true)));

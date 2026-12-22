@@ -28,7 +28,9 @@ Use this checklist before submitting to the Chrome Web Store.
 - [ ] HTTPS proxy with auth connects
 - [ ] An IPv6 proxy in brackets (`http://[2001:db8::1]:3128`) connects, if one is available
 - [ ] SOCKS5 input is rejected
-- [ ] A first rejected password turns the proxy off, flags the icon and allows correction after a single failed request.
+- [ ] A login rejected repeatedly stops retries and shows an error without clearing the route. Correct it after a single failed request and again after six simultaneous rejections.
+- [ ] New routes start as Configured. A non-local, uncached 2xx or 3xx navigation changes that to On. Two explicit proxy failures outside recovery show Problem, and a successful navigation clears it.
+- [ ] Switch rapidly from working A to unavailable B and C. A failed navigation on C must restore A, not B.
 - [ ] After a successful login, replacing credentials on that server is blocked. Fully quit Chrome before switching accounts.
 - [ ] Switch to an unreachable server and load a new non-local page within 25 s. A proxy connection failure restores the old server. The notice clears after opening the popup.
 - [ ] Repeat with rejected credentials on a different server. A cached or localhost page must not end recovery. A tunnel error on its own must not switch servers.
@@ -42,19 +44,23 @@ Use this checklist before submitting to the Chrome Web Store.
 
 - [ ] `Alt+Shift+P` turns the proxy on, and off again (or opens the popup if no proxy is saved)
 - [ ] The toolbar icon clearly distinguishes gray off vs color+green-badge on states, including after the shortcut
-- [ ] After a browser restart with the proxy on, it reconnects without a sign-in dialog
+- [ ] After restart, an enabled open proxy or one with a saved login reconnects automatically.
+- [ ] A session-only login expires after a full restart. The route stays configured, an error requests a fresh login, and the shortcut can turn it off.
 - [ ] After a browser restart with the proxy off, it stays off
 - [ ] Updating from 3.x keeps the proxy that was in use
 
 ## Data
 
-- [ ] The proxy survives closing and reopening the popup
+- [ ] The proxy survives closing and reopening the popup. New credentials default to session-only. HTTP credentials show a transport warning; HTTPS credentials do not.
+- [ ] Verify login and password are absent from local storage until the checkbox is enabled. Change the checkbox for the saved login while on and off; the route must not change.
+- [ ] A proxy imported from an older version retains the existing saved credentials. Unchecking the option moves them to session storage.
 - [ ] **Forget saved data** (two clicks) removes the saved proxy and password without forcing the disclaimer again
-- [ ] After Forget, no login fingerprints remain in session storage. Hashed server markers block reuse of cached credentials in this session.
+- [ ] After Forget, no login fingerprints remain in session storage. Only disclaimer acceptance and hashed server markers remain. Reuse is blocked even after clicking Reload in chrome://extensions, until a full browser restart.
 - [ ] No credentials in the console
 
 ## Packaging
 
 - [ ] `npm run lint`, `npm run format`, `npm test` and `npm run test:coverage` pass, including the concurrent auth and queued toggle tests
 - [ ] `./scripts/build.sh` creates `dist/proxy-switcher.zip` with runtime files, translations, documentation and licenses only
+- [ ] Run `npm run test:browser` on the ZIP with the optional prerequisites in README.md. Both load batches must report zero direct test requests and zero failures.
 - [ ] No remote scripts and no network requests from extension code

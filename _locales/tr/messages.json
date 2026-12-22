@@ -18,7 +18,7 @@
     "message": "Uzantı Chrome’da kendi proxy’nizi ayarlar. Sunucu, VPN, anonimlik veya kısıtlı hizmetlere erişim sağlamaz. Yasalara, sitelerin ve sağlayıcınızın kurallarına uyun."
   },
   "storage": {
-    "message": "Otomatik bağlantı için adres ve parola Chrome profilinde şifrelenmeden saklanır. Paylaşılan cihaz kullanmayın. Silme işlemi uzantının kopyasını kaldırır. Oturum önbelleğini temizlemek için Chrome’u tamamen kapatın."
+    "message": "Yeni giriş bilgileri Chrome’da şifrelenmeden kaydedilmediği sürece oturum sonunda silinir. Verileri silmek uzantıdaki kopyayı kaldırır. Önbelleği temizlemek için Chrome’u tamamen kapatın."
   },
   "agree": {
     "message": "Anladım"
@@ -84,7 +84,7 @@
     "message": "Yeni proxy kullanılamıyor. Önceki proxy geri yüklendi."
   },
   "authFail": {
-    "message": "Kimlik doğrulama başarısız. Proxy kapatıldı."
+    "message": "Kimlik doğrulama başarısız. Bilgileri düzeltin veya proxy’yi kapatın."
   },
   "controlLost": {
     "message": "Başka bir uzantı veya politika kontrolü devraldı. Proxy kapatıldı."
@@ -139,5 +139,23 @@
   },
   "editMasked": {
     "message": "Düzenlemek için parolayı gösterin veya yeni proxy yapıştırın."
+  },
+  "remember": {
+    "message": "Giriş bilgilerini şifrelemeden kaydet"
+  },
+  "httpNotice": {
+    "message": "HTTP, proxy bağlantısını şifrelemez. Mümkünse HTTPS kullanın."
+  },
+  "pending": {
+    "message": "Ayarlandı"
+  },
+  "problem": {
+    "message": "Hata"
+  },
+  "unreachable": {
+    "message": "Proxy’ye ulaşılamıyor. Adresi ve bağlantı noktasını kontrol edin."
+  },
+  "expired": {
+    "message": "Oturum sona erdi. Bilgileri tekrar yapıştırın veya proxy’yi kapatın."
   }
 }

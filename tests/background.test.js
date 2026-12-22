@@ -11,7 +11,11 @@ const challenge = (requestId, port = 8080) => ({ requestId, isProxy: true, chall
 test("connect parses the pasted proxy, applies it and remembers it", async () => {
   const { chrome, send } = loadBackground({ local: { disclaimerAccepted: true } });
 
-  const response = await send({ command: "connect", input: "http://user:secret@proxy.example.com:8080" });
+  const response = await send({
+    command: "connect",
+    input: "http://user:secret@proxy.example.com:8080",
+    remember: true,
+  });
 
   assert.equal(response.ok, true);
   assert.equal(response.status.active, true);
@@ -83,7 +87,7 @@ test("disconnect clears the proxy but keeps it saved for the next time", async (
 
   assert.equal(response.status.active, false);
   assert.equal(response.status.input, "http://user:secret@proxy.example.com:8080");
-  assert.deepEqual(names(chrome), ["clear"]);
+  assert.deepEqual(names(chrome), ["clear", "clear"]);
   assert.equal(chrome.action.icons.at(-1), "icons/icon16-off.png");
 });
 
@@ -111,13 +115,27 @@ test("authenticated proxy uses regular_only when Incognito access is disabled an
   // Switching to an unauthenticated proxy cleans up regular_only and restores regular scope.
   const open = await send({ command: "connect", input: "proxy.example.com:8080" });
   assert.equal(open.status.incognitoNotice, false);
-  assert.equal(chrome.storage.local.data.regularOnly, undefined);
-  assert.equal(chrome.calls.at(-2).details.scope, "regular");
+  assert.equal(chrome.storage.local.data.regularOnly, false);
+  assert.deepEqual(
+    chrome.calls.slice(-3).map((c) => [c.name, c.details.scope]),
+    [
+      ["set", "regular"],
+      ["clear", "regular_only"],
+      ["get", undefined],
+    ],
+  );
 
   // Switching back to authed uses regular_only again, and disconnect clears both scopes.
   await send({ command: "connect", input: "http://user:secret@proxy.example.com:8080" });
+  assert.deepEqual(
+    chrome.calls.slice(-3).map((c) => [c.name, c.details.scope]),
+    [
+      ["set", "regular_only"],
+      ["clear", "regular"],
+      ["get", undefined],
+    ],
+  );
   await send({ command: "disconnect" });
-  assert.equal(chrome.storage.local.data.regularOnly, undefined);
   assert.deepEqual(
     chrome.calls.slice(-2).map((c) => `${c.name}:${c.details.scope}`),
     ["clear:regular", "clear:regular_only"],
@@ -131,6 +149,8 @@ test("status shows the saved proxy string, shortcut, and stored error while off"
 
   assert.deepEqual(plain(status), {
     accepted: true,
+    remember: true,
+    health: "off",
     active: false,
     label: "http://proxy.example.com:8080",
     input: "http://user:secret@proxy.example.com:8080",
@@ -163,7 +183,7 @@ test("commands run one at a time", async () => {
     responses.map((response) => response.ok),
     [true, true, true],
   );
-  assert.deepEqual(names(chrome), ["set", "get", "clear", "set", "get"]);
+  assert.deepEqual(names(chrome), ["set", "get", "clear", "clear", "set", "get"]);
   assert.equal(chrome.storage.local.data.proxy.host, "b.example.com");
   assert.equal(chrome.storage.local.data.active, true);
 });
@@ -226,13 +246,13 @@ test("losing control of the proxy settings turns the proxy off and says why", as
   await onChange({ levelOfControl: "controlled_by_other_extensions" });
   assert.equal(chrome.storage.local.data.active, false);
   assert.match(chrome.storage.local.data.lastError, /took over/);
-  assert.deepEqual(names(chrome), ["get", "clear"]);
+  assert.deepEqual(names(chrome), ["get", "clear", "clear"]);
   assert.equal(chrome.action.icons.at(-1), "icons/icon16-off.png");
   assert.equal(chrome.action.badge.at(-1), "!");
 
   // Our own clear fires the event again; nothing more happens while the proxy is off.
   await onChange({ levelOfControl: "controllable_by_this_extension" });
-  assert.deepEqual(names(chrome), ["get", "clear"]);
+  assert.deepEqual(names(chrome), ["get", "clear", "clear"]);
 });
 
 test("proxy auth does nothing while the proxy is off or has no credentials", async () => {
@@ -243,44 +263,31 @@ test("proxy auth does nothing while the proxy is off or has no credentials", asy
   assert.deepEqual(plain(await open.auth(challenge("a"))), {});
 });
 
-test("a rejected login turns the proxy off after two retries", async () => {
+test("a rejected login blocks retries but never drops the configured route", async () => {
   const { chrome, auth } = loadBackground({ local: { active: true, proxy } });
-
   assert.ok((await auth(challenge("r"))).authCredentials);
   assert.ok((await auth(challenge("r"))).authCredentials);
   assert.deepEqual(plain(await auth(challenge("r"))), { cancel: true });
-
-  assert.equal(chrome.storage.local.data.active, false);
-  assert.equal(chrome.storage.local.data.lastError, "Proxy authentication failed. Proxy turned off.");
-  assert.ok(names(chrome).includes("clear"));
+  assert.equal(chrome.storage.local.data.active, true);
+  assert.equal(chrome.storage.local.data.health, "blocked");
+  assert.match(chrome.storage.local.data.lastError, /authentication failed/i);
   assert.equal(chrome.action.badge.at(-1), "!");
-  assert.equal(chrome.action.title.at(-1), "Proxy authentication failed. Proxy turned off.");
-  // Other requests are no longer answered once the proxy is off.
-  assert.deepEqual(plain(await auth(challenge("other"))), {});
+  assert.equal(names(chrome).includes("clear"), false);
+  assert.deepEqual(plain(await auth(challenge("other"))), { cancel: true });
 });
 
-test("concurrent auth challenges never resend bad credentials while turnOff is still clearing", async () => {
-  let resolveClear;
-  const { chrome, auth } = loadBackground({ local: { active: true, proxy } });
-  chrome.proxy.settings.clear = (details, callback) => {
-    chrome.calls.push({ name: "clear", details });
-    resolveClear = callback;
-  };
-
-  await auth(challenge("r1"));
-  await auth(challenge("r1"));
-  await auth(challenge("r2"));
-  await auth(challenge("r2"));
-
-  const r1Third = auth(challenge("r1"));
-  await new Promise((resolve) => setImmediate(resolve));
-
-  // While r1's turnOff is waiting on chrome.proxy.settings.clear, r2 must be cancelled immediately.
-  assert.deepEqual(plain(await auth(challenge("r2"))), { cancel: true });
-
-  resolveClear();
-  assert.deepEqual(plain(await r1Third), { cancel: true });
-  assert.equal(chrome.storage.local.data.active, false);
+test("rejected concurrent first attempts allow correction only after all were rejected", async () => {
+  const { auth, send } = loadBackground({ local: { active: true, proxy, disclaimerAccepted: true } });
+  const correction = () => send({ command: "connect", input: "user:corrected@proxy.example.com:8080" });
+  for (const id of ["a", "b", "c"]) {
+    await auth(challenge(id));
+    await auth(challenge(id));
+  }
+  assert.ok((await auth(challenge("a"))).cancel);
+  assert.equal((await correction()).ok, false);
+  assert.ok((await auth(challenge("b"))).cancel);
+  assert.ok((await auth(challenge("c"))).cancel);
+  assert.equal((await correction()).ok, true);
 });
 
 test("many different requests never count as one rejected login", async () => {
@@ -296,23 +303,24 @@ test("many different requests never count as one rejected login", async () => {
 test("browser start re-applies a proxy that was on and clears one that was off", async () => {
   const on = loadBackground({ local: { active: true, proxy, lastError: "old" } });
   await on.fire("runtime.onStartup");
-  assert.deepEqual(names(on.chrome), ["set", "get"]);
+  assert.deepEqual(names(on.chrome), ["set", "clear", "get"]);
   assert.equal(on.chrome.storage.local.data.lastError, "");
   assert.equal(on.chrome.action.icons.at(-1), "icons/icon16-on.png");
 
   const off = loadBackground({ local: { active: false, proxy } });
   await off.fire("runtime.onStartup");
-  assert.deepEqual(names(off.chrome), ["clear"]);
+  assert.deepEqual(names(off.chrome), ["clear", "clear"]);
   assert.equal(off.chrome.action.icons.at(-1), "icons/icon16-off.png");
 });
 
-test("proxy auth passes through if reading storage throws", async () => {
+test("storage errors cancel proxy auth without interfering with website logins", async () => {
   const { chrome, auth } = loadBackground({ local: { active: true, proxy } });
   chrome.storage.local.get = async () => {
     throw new Error("Storage unavailable.");
   };
 
   assert.deepEqual(plain(await auth({ ...challenge("a"), isProxy: false })), {});
+  assert.ok((await auth(challenge("proxy"))).cancel);
 });
 
 test("keyboard shortcut toggles the saved proxy and flags failures on the icon", async () => {
@@ -398,7 +406,7 @@ test("update drops old proxies it cannot carry over and turns them off", async (
 
     assert.equal(chrome.storage.local.data.proxy, undefined);
     assert.equal(chrome.storage.local.data.active, false);
-    assert.deepEqual(names(chrome), ["clear"]);
+    assert.deepEqual(names(chrome), ["clear", "clear"]);
   }
 });
 
@@ -468,7 +476,7 @@ test("parallel challenges share only the in-flight ownership check and expire re
   const wave = await Promise.all(Array.from({ length: 4097 }, (_, i) => auth(challenge(String(i)))));
   assert.equal(wave.filter((r) => r.authCredentials).length, 4096);
   assert.equal(wave.filter((r) => r.cancel).length, 1);
-  assert.equal(reads.mock.callCount(), 1);
+  assert.equal(reads.mock.callCount(), 2); // One snapshot and one cache marker lookup for the entire burst.
   assert.equal(chrome.calls.length, 1);
   t.mock.timers.tick(120001);
   assert.ok((await auth(challenge("next"))).authCredentials);
@@ -520,7 +528,8 @@ test("a burst of distinct requests cannot evict each other's retry limits", asyn
   const wave = () => Promise.all(Array.from({ length: 512 }, (_, i) => auth(challenge(String(i)))));
   for (let n = 0; n < 2; n++) assert.equal((await wave()).filter((r) => r.authCredentials).length, 512);
   assert.equal((await wave()).filter((r) => r.authCredentials).length, 0);
-  assert.equal(chrome.storage.local.data.active, false);
+  assert.equal(chrome.storage.local.data.health, "blocked");
+  assert.equal(chrome.storage.local.data.active, true);
 });
 
 test("a storage failure during auth shutdown cannot wedge later requests", async () => {
@@ -566,8 +575,11 @@ test("remember a potentially cached login across worker restarts, including afte
 
 test("only a failed navigation through the newly selected server restores the previous proxy", async () => {
   const { chrome, send } = loadBackground({ local: { active: true, proxy, disclaimerAccepted: true } });
-  await send({ command: "connect", input: "new.example:8080" });
   const event = (name, requestId, error) => chrome.webRequest[name].listeners[0].listener({ requestId, error });
+  await event("onBeforeRequest", "initial");
+  await chrome.webRequest.onCompleted.listeners[0].listener({ requestId: "initial", statusCode: 200 });
+  await send({ command: "connect", input: "intermediate.example:8080" });
+  await send({ command: "connect", input: "new.example:8080" });
   await event("onErrorOccurred", "old", "net::ERR_PROXY_CONNECTION_FAILED");
   await event("onBeforeRequest", "a");
   await event("onErrorOccurred", "a", "net::ERR_TUNNEL_CONNECTION_FAILED");
@@ -584,7 +596,7 @@ test("only a failed navigation through the newly selected server restores the pr
   await event("onErrorOccurred", "b", "net::ERR_PROXY_CONNECTION_FAILED");
   assert.equal(chrome.storage.local.data.proxy.host, proxy.host);
   assert.equal(chrome.storage.local.data.active, true);
-  assert.equal(chrome.webRequest.onBeforeRequest.listeners.length, 0);
+  assert.equal(chrome.webRequest.onBeforeRequest.listeners.length, 1);
   const open = () => send({ command: "getStatus", opened: true });
   assert.match((await open()).status.error, /restored/);
   assert.equal(chrome.action.badge.at(-1), "");
@@ -600,4 +612,178 @@ test("500 queued toggles update the toolbar once per transition", async () => {
   );
   assert.ok(results.every((r, i) => r.ok && r.status.active === (i % 2 === 0)));
   assert.equal(chrome.action.icons.length, 500);
+});
+
+test("a failed disconnect write or final clear leaves the route and the saved state intact", async () => {
+  for (const failure of ["write", "clear"]) {
+    const { chrome, send } = loadBackground({
+      local: { active: true, proxy, health: "ok", lastError: "", disclaimerAccepted: true },
+    });
+    if (failure === "write") {
+      chrome.storage.local.set = async () => {
+        throw new Error("Write failed");
+      };
+    } else {
+      const clear = chrome.proxy.settings.clear;
+      chrome.proxy.settings.clear = (details, done) => {
+        if (details.scope !== "regular") return clear(details, done);
+        chrome.runtime.lastError = { message: "Clear failed" };
+        done();
+        chrome.runtime.lastError = null;
+      };
+    }
+    const result = await send({ command: "disconnect" });
+    assert.equal(result.ok, false);
+    assert.equal(result.status.active, true);
+    assert.equal(result.status.health, "ok");
+    assert.equal(chrome.storage.local.data.active, true);
+    if (failure === "write") assert.equal(names(chrome).includes("clear"), false);
+    assert.equal((await send({ command: "getStatus" })).status.active, true);
+  }
+});
+
+test("a failed session-backed switch restores the old server and removes the provisional login", async () => {
+  const { chrome, send } = loadBackground({ local: { active: true, proxy, health: "ok", disclaimerAccepted: true } });
+  const write = chrome.storage.local.set;
+  chrome.storage.local.set = async (values) => {
+    if (values.proxy) throw new Error("Write failed");
+    await write(values);
+  };
+  const failed = await send({ command: "connect", input: "demo:test@other.test:8080" });
+  assert.equal(failed.ok, false);
+  assert.equal(failed.status.label, "http://proxy.example.com:8080");
+  assert.equal(failed.status.active, true);
+  assert.deepEqual(chrome.storage.session.data, {});
+});
+
+test("a lost session login requires new input but does not restore direct access", async () => {
+  const { chrome, auth, send, fire } = loadBackground({ local: { disclaimerAccepted: true }, incognitoAllowed: false });
+  await send({ command: "connect", input: "user:demo@proxy.example.com:8080" });
+  assert.ok((await auth(challenge("first"))).authCredentials);
+  assert.doesNotMatch(JSON.stringify(chrome.storage.local.data), /user|demo/);
+  await chrome.storage.session.clear();
+  await fire("runtime.onStartup");
+  const { status } = await send({ command: "getStatus" });
+  assert.equal(status.health, "blocked");
+  assert.equal(status.input, "");
+  assert.equal(status.active, true);
+  assert.equal(status.incognitoNotice, true);
+  assert.match(status.error, /Session ended/);
+  assert.ok((await auth(challenge("expired"))).cancel);
+  assert.ok((await send({ command: "connect", input: "user:demo@proxy.example.com:8080" })).ok);
+  assert.ok((await auth(challenge("new"))).authCredentials);
+});
+
+test("Forget removes all credentials but only a new browser session expires the cache warning", async () => {
+  const { chrome, send, auth, fire } = loadBackground({ local: { active: true, proxy, disclaimerAccepted: true } });
+  await auth(challenge("used"));
+  await send({ command: "forget" });
+  await chrome.runtime.onInstalled.listeners[0].listener({ reason: "update" });
+  assert.deepEqual(chrome.storage.session.data, {});
+  const connect = () => send({ command: "connect", input: "proxy.example.com:8080" });
+  assert.equal((await connect()).ok, false);
+  await fire("runtime.onStartup");
+  assert.equal((await connect()).ok, true);
+});
+
+test("changing storage for a stale popup cannot persist a different account", async () => {
+  const { send, chrome } = loadBackground({ local: { disclaimerAccepted: true } });
+  await send({ command: "connect", input: "demo:test@other.test:8080" });
+  assert.equal(
+    (await send({ command: "setRemember", input: "http://user:demo@proxy.example.com:8080", remember: true })).ok,
+    false,
+  );
+  assert.equal(chrome.storage.local.data.proxy.username, undefined);
+});
+
+test("IPv6 challenge matches the same literal with or without URL brackets", async () => {
+  const { send, chrome, auth } = loadBackground({ local: { disclaimerAccepted: true } });
+  await send({ command: "connect", input: "demo:test@[2001:db8::1]:8080" });
+  assert.equal(chrome.calls[0].details.value.rules.singleProxy.host, "2001:db8::1");
+  for (const host of ["2001:db8::1", "[2001:db8::1]", "[2001:db8::2]"]) {
+    const answer = await auth({ ...challenge(host), challenger: { host, port: 8080 } });
+    assert.equal(Boolean(answer.authCredentials), !host.endsWith("2]"));
+  }
+});
+
+test("switch rollback is bounded and ignores incognito requests outside the route", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { chrome, send } = loadBackground({
+    local: { active: true, health: "ok", proxy, disclaimerAccepted: true },
+    incognitoAllowed: false,
+  });
+  await send({ command: "connect", input: "demo:test@other.test:8080" });
+  const fail = async (requestId, incognito) => {
+    chrome.webRequest.onBeforeRequest.listeners[0].listener({ requestId });
+    await chrome.webRequest.onErrorOccurred.listeners[0].listener({
+      requestId,
+      error: "net::ERR_PROXY_CONNECTION_FAILED",
+      incognito,
+    });
+  };
+  await fail("private", true);
+  assert.equal(chrome.storage.local.data.health, "pending");
+  t.mock.timers.tick(25001);
+  await fail("late", false);
+  assert.equal(chrome.storage.local.data.health, "suspect");
+  assert.equal(chrome.storage.local.data.proxy.host, "other.test");
+});
+
+test("a rejected login during a switch restores the verified session login", async () => {
+  const { chrome, send, auth } = loadBackground({ local: { disclaimerAccepted: true } });
+  await send({ command: "connect", input: "demo:original@proxy.example.com:8080" });
+  chrome.webRequest.onBeforeRequest.listeners[0].listener({ requestId: "old" });
+  await chrome.webRequest.onCompleted.listeners[0].listener({ requestId: "old", statusCode: 200 });
+  await send({ command: "connect", input: "demo:wrong@proxy.example.com:9090" });
+  for (let n = 0; n < 3; n++) await auth(challenge("fail", 9090));
+  const { status } = await send({ command: "getStatus", opened: true });
+  assert.equal(status.label, "http://proxy.example.com:8080");
+  assert.equal(status.remember, false);
+  assert.equal(chrome.storage.local.data.proxy.password, undefined);
+  assert.equal((await auth(challenge("restored"))).authCredentials.password, "original");
+  assert.match(status.error, /restored/);
+  chrome.webRequest.onBeforeRequest.listeners[0].listener({ requestId: "new" });
+  await chrome.webRequest.onCompleted.listeners[0].listener({ requestId: "new", statusCode: 200 });
+  assert.equal((await send({ command: "getStatus", opened: true })).status.error, "");
+});
+
+test("main-frame listeners stay stable without reading storage or settings on known-off navigations", async (t) => {
+  const { chrome, send } = loadBackground({ local: { disclaimerAccepted: true } });
+  await send({ command: "getStatus" });
+  const reads = t.mock.method(chrome.storage.local, "get");
+  for (let i = 0; i < 5; i++) {
+    await send({ command: "connect", input: "proxy.test:8080" });
+    await send({ command: "connect", input: "other.test:8080" });
+    await send({ command: "disconnect" });
+  }
+  for (const name of ["onBeforeRequest", "onCompleted", "onErrorOccurred"]) {
+    const { listeners } = chrome.webRequest[name];
+    assert.equal(listeners.length, 1);
+    assert.deepEqual(plain(listeners[0].filter.types), ["main_frame"]);
+  }
+  const count = reads.mock.callCount();
+  const calls = chrome.calls.length;
+  for (let i = 0; i < 500; i++) {
+    chrome.webRequest.onBeforeRequest.listeners[0].listener({ requestId: String(i), url: "https://site.test" });
+    await chrome.webRequest.onCompleted.listeners[0].listener({ requestId: String(i), statusCode: 200 });
+  }
+  assert.equal(reads.mock.callCount(), count);
+  assert.equal(chrome.calls.length, calls);
+});
+
+test("a popup status refresh shows the live route but never clears a mismatched owned proxy", async () => {
+  const { chrome, send } = loadBackground({ local: { active: true, proxy, health: "ok" } });
+  chrome.proxy.settings.set(
+    { scope: "regular", value: { mode: "fixed_servers", rules: { singleProxy: { host: "::1", port: 3128 } } } },
+    () => {},
+  );
+  const live = await send({ command: "getStatus" });
+  assert.equal(live.status.active, true);
+  assert.equal(live.status.label, "http://[::1]:3128");
+  assert.equal(live.status.health, "unreachable");
+  assert.ok(!names(chrome).includes("clear"));
+  chrome.proxy.levelOfControl = "controlled_by_other_extensions";
+  const lost = await send({ command: "getStatus" });
+  assert.equal(lost.status.active, false);
+  assert.match(lost.status.error, /took over/);
 });

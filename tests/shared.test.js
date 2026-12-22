@@ -40,14 +40,13 @@ test("parseProxyUrl preserves explicitly specified default ports", () => {
   assert.equal(parseProxyUrl("http://user:pass@example.com:80").port, 80);
 });
 
-test("parseProxyUrl decodes URL-encoded and raw special password characters without manual encoding", () => {
+test("parseProxyUrl accepts encoded credentials and unambiguous raw password characters", () => {
   const { parseProxyInput: parseProxyUrl } = shared();
 
   assert.equal(parseProxyUrl("http://user:pa%40ss%3Aword%2Fok%23x%3Fy@example.com:8080").password, "pa@ss:word/ok#x?y");
-  assert.equal(parseProxyUrl("http://user:pa@ss@example.com:8080").password, "pa@ss");
+  assert.throws(() => parseProxyUrl("http://user:pa@ss@example.com:8080"), /Ambiguous/);
+  assert.equal(parseProxyUrl("http://user:pa%40ss@example.com:8080").password, "pa@ss");
   assert.equal(parseProxyUrl("http://user:pa:ss@example.com:8080").password, "pa:ss");
-  assert.equal(parseProxyUrl("http://user:pa@ss:one/ok?x#y@example.com:8080").password, "pa@ss:one/ok?x#y");
-  assert.equal(parseProxyUrl("http://user:pa%40ss:1/ok?x#y@example.com:8080").password, "pa@ss:1/ok?x#y");
   assert.equal(parseProxyUrl("http://user:100%ok@example.com:8080").password, "100%ok");
   assert.deepEqual(plain(parseProxyUrl("http://api-token:@example.com:8080")), {
     scheme: "http",
@@ -110,10 +109,7 @@ test("host:port:user:pass keeps any character in the password, including @ and /
   assert.equal(parsed.password, "p@ss/w:rd#1");
   assert.equal(parsed.host, "203.0.113.10");
   assert.equal(parsed.port, 8080);
-  assert.equal(parseProxyInput("1.2.3.4:8080:user:p@ss:123").password, "p@ss:123");
-  assert.equal(parseProxyInput("1.2.3.4:8080:u:x@y.z:1").password, "x@y.z:1");
   assert.equal(parseProxyInput("1.2.3.4:8080:me@company.com:secret").username, "me@company.com");
-  assert.equal(parseProxyInput("1.2.3.4:8080:me@company.com:12345").username, "me@company.com");
   assert.equal(parseProxyInput("1.2.3.4:8080:user:100%ok").password, "100%ok");
 
   assert.deepEqual(plain(parseProxyInput("user:p:w@proxy.example.com:8080")), {
@@ -123,21 +119,21 @@ test("host:port:user:pass keeps any character in the password, including @ and /
     host: "proxy.example.com",
     port: 8080,
   });
-  assert.deepEqual(plain(parseProxyInput("user:1234:pass@proxy.example.com:8080")), {
+  assert.deepEqual(plain(parseProxyInput("http://user:1234:pass@proxy.example.com:8080")), {
     scheme: "http",
     username: "user",
     password: "1234:pass",
     host: "proxy.example.com",
     port: 8080,
   });
-  assert.deepEqual(plain(parseProxyInput("user:1234:a:b@proxy.example.com:8080")), {
+  assert.deepEqual(plain(parseProxyInput("http://user:1234:a:b@proxy.example.com:8080")), {
     scheme: "http",
     username: "user",
     password: "1234:a:b",
     host: "proxy.example.com",
     port: 8080,
   });
-  assert.deepEqual(plain(parseProxyInput("user:1234:pass@[2001:db8::1]:8080")), {
+  assert.deepEqual(plain(parseProxyInput("http://user:1234:pass@[2001:db8::1]:8080")), {
     scheme: "http",
     username: "user",
     password: "1234:pass",
@@ -165,6 +161,7 @@ test("IPv6 proxies work in brackets; host:port:user:pass cannot carry them", () 
     port: 3128,
   });
   assert.equal(parseProxyInput("[::1]:8080").host, "[::1]");
+  assert.equal(shared().buildProxyConfig(parseProxyInput("[::1]:8080")).rules.singleProxy.host, "::1");
   assert.equal(formatProxyString(parseProxyInput("u:p@[2001:db8::1]:8080")), "http://u:p@[2001:db8::1]:8080");
   // Without a scheme the colons of an IPv6 address and the separators cannot be told apart.
   assert.throws(() => parseProxyInput("[2001:db8::1]:8080:u:p"), /Invalid proxy URL/);
@@ -213,6 +210,16 @@ test("ambiguous credentials never silently redirect to a different proxy", () =>
   const { parseProxyInput } = shared();
   for (const input of [
     "proxy.example:8080:user@example.org:12345",
+    "proxy:8080:user@example.org:12345",
+    "user.example:1234:abc:def@proxy.example:8080",
+    "1.2.3.4:8080:user:p@ss:123",
+    "1.2.3.4:8080:me@company.com:12345",
+    "http://demo:sample@first.example/path@second.example:3128",
+    "http://demo:sample@first.example?@second.example:3128",
+    "http://demo:sample/other@second.example:3128",
+    "http:/user:test@proxy.example:8080",
+    "http://user:%E2%80%A2%E2%80%A2%E2%80%A2%E2%80%A2%E2%80%A2%E2%80%A2@proxy.example:8080",
+    "010.010.010.010:8080",
     "localhost:8080:user@example.org:12345",
     "http://user:••••••@proxy.example:8080",
     "http://proxy:8080?next=@other.example:3128",

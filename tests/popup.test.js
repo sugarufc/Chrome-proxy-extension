@@ -60,8 +60,8 @@ test("the switch connects the pasted proxy, shows it, and turns it off again", a
   await settle();
 
   assert.equal(chrome.storage.local.data.active, true);
-  assert.equal($("statusText").textContent, "On · http://proxy.example.com:8080");
-  assert.match($("statusDot").className, /dot-on/);
+  assert.equal($("statusText").textContent, "Configured · http://proxy.example.com:8080");
+  assert.match($("statusDot").className, /dot-pending/);
   assert.equal($("proxyInput").type, "text");
   assert.equal($("proxyInput").value, "http://user:••••••@proxy.example.com:8080");
   $("revealButton").dispatch("click");
@@ -135,7 +135,7 @@ test("Forget saved data needs a second click within a few seconds", async (t) =>
   assert.equal($("proxyToggle").checked, false);
 });
 
-test("the popup follows the background turning the proxy off, without wiping what the user typed", async () => {
+test("the popup shows an authentication failure without dropping the route, without wiping what the user typed", async () => {
   const { $, auth } = loadPopup({ local: { disclaimerAccepted: true, active: true, proxy } });
   await settle();
 
@@ -148,8 +148,8 @@ test("the popup follows the background turning the proxy off, without wiping wha
   }
   await settle();
 
-  assert.equal($("proxyToggle").checked, false);
-  assert.equal($("statusText").textContent, "Off");
+  assert.equal($("proxyToggle").checked, true);
+  assert.match($("statusText").textContent, /^Problem/);
   assert.match($("statusDot").className, /dot-error/);
   assert.match($("errorMessage").textContent, /authentication failed/);
   assert.equal($("proxyInput").value, "new.example.com:9090");
@@ -165,8 +165,8 @@ test("pressing Enter with invalid input while connected keeps the switch on and 
 
   assert.equal(chrome.storage.local.data.active, true);
   assert.equal($("proxyToggle").checked, true);
-  assert.equal($("statusText").textContent, "On · http://proxy.example.com:8080");
-  assert.match($("statusDot").className, /dot-on/);
+  assert.equal($("statusText").textContent, "Configured · http://proxy.example.com:8080");
+  assert.match($("statusDot").className, /dot-pending/);
   assert.equal($("proxyInput").value, "bad-proxy-without-port");
   assert.equal($("errorMessage").hidden, false);
   assert.match($("errorMessage").textContent, /port/);
@@ -241,7 +241,7 @@ test("editing the proxy while active shows a one-click Switch button", async () 
 
   assert.equal(chrome.storage.local.data.active, true);
   assert.equal(chrome.storage.local.data.proxy.host, "new.example.com");
-  assert.equal($("statusText").textContent, "On · http://new.example.com:9090");
+  assert.equal($("statusText").textContent, "Configured · http://new.example.com:9090");
   assert.equal($("switchButton").hidden, true);
 });
 
@@ -267,4 +267,58 @@ test("token-only login stays masked and pasted line breaks are rejected before C
   });
   assert.equal(event.defaultPrevented, true);
   assert.match($("errorMessage").textContent, /one line/);
+});
+
+test("session login by default, explicit persistence, and removal in another popup", async () => {
+  const { $, chrome, send } = loadPopup({ local: { disclaimerAccepted: true } });
+  await settle();
+  const field = $("proxyInput");
+  field.dispatch("paste", { clipboardData: { getData: () => "user:example@proxy.test:80" } });
+  assert.equal($("rememberLogin").checked, false);
+  assert.equal($("httpNotice").hidden, false);
+  flip($("proxyToggle"), true);
+  await settle();
+  assert.equal(chrome.storage.local.data.proxy.password, undefined);
+  assert.ok(chrome.storage.local.data.proxy.sessionKey);
+  $("rememberLogin").checked = true;
+  $("rememberLogin").dispatch("change");
+  await settle();
+  assert.equal($("switchButton").hidden, true);
+  assert.equal(chrome.storage.local.data.proxy.password, "example");
+  assert.deepEqual(chrome.storage.session.data, {});
+  assert.equal(chrome.calls.filter((c) => c.name === "set").length, 1);
+  flip($("proxyToggle"), false);
+  await settle();
+  flip($("rememberLogin"), false);
+  await settle();
+  assert.equal(chrome.storage.local.data.active, false);
+  assert.equal(chrome.storage.local.data.proxy.password, undefined);
+  assert.ok(chrome.storage.session.data[chrome.storage.local.data.proxy.sessionKey]);
+  assert.equal(chrome.calls.filter((c) => c.name === "set").length, 1);
+  $("revealButton").dispatch("click");
+  field.value += "1";
+  field.dispatch("input");
+  await send({ command: "forget" });
+  await settle();
+  assert.equal(field.value, "");
+});
+
+test("passive navigation status ignores one error and recovers after a good response", async () => {
+  const { $, chrome } = loadPopup({ local: { disclaimerAccepted: true, active: true, proxy } });
+  await settle();
+  const page = async (id, error) => {
+    const { onBeforeRequest, onCompleted, onErrorOccurred } = chrome.webRequest;
+    onBeforeRequest.listeners[0].listener({ requestId: id, url: "https://site.test" });
+    await (error ? onErrorOccurred : onCompleted).listeners[0].listener({ requestId: id, error, statusCode: 200 });
+    await settle();
+  };
+  await page("1", "net::ERR_PROXY_CONNECTION_FAILED");
+  assert.equal($("errorMessage").hidden, true);
+  await page("2", "net::ERR_PROXY_CONNECTION_FAILED");
+  assert.match($("statusDot").className, /dot-error/);
+  assert.equal($("proxyToggle").checked, true);
+  await page("3");
+  assert.match($("statusDot").className, /dot-on/);
+  assert.equal($("errorMessage").hidden, true);
+  assert.equal(chrome.action.badge.at(-1), "");
 });

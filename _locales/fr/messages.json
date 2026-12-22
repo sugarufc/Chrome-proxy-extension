@@ -18,7 +18,7 @@
     "message": "Cette extension configure votre proxy dans Chrome. Elle ne fournit ni serveur, ni VPN, ni anonymat, ni accès aux services restreints. Respectez les lois et les règles des sites et du fournisseur."
   },
   "storage": {
-    "message": "Pour la reconnexion, Chrome conserve l’adresse et le mot de passe en local sans chiffrement. Évitez les appareils partagés. La suppression efface la copie de l’extension. Quittez complètement Chrome pour vider le cache de connexion."
+    "message": "Les nouveaux identifiants ne durent qu’une session sauf si vous les enregistrez en clair dans Chrome. La suppression efface la copie de l’extension. Quittez Chrome pour vider son cache."
   },
   "agree": {
     "message": "J’ai compris"
@@ -84,7 +84,7 @@
     "message": "Nouveau proxy indisponible. Ancien proxy rétabli."
   },
   "authFail": {
-    "message": "Échec de l’authentification. Proxy désactivé."
+    "message": "Échec de l’authentification. Corrigez les identifiants ou désactivez le proxy."
   },
   "controlLost": {
     "message": "Une extension ou une règle a pris le contrôle. Proxy désactivé."
@@ -139,5 +139,23 @@
   },
   "editMasked": {
     "message": "Affichez le mot de passe pour le modifier ou collez un autre proxy."
+  },
+  "remember": {
+    "message": "Enregistrer les identifiants sans chiffrement"
+  },
+  "httpNotice": {
+    "message": "HTTP ne chiffre pas la connexion au proxy. Préférez HTTPS si possible."
+  },
+  "pending": {
+    "message": "Configuré"
+  },
+  "problem": {
+    "message": "Erreur"
+  },
+  "unreachable": {
+    "message": "Proxy inaccessible. Vérifiez l’adresse et le port."
+  },
+  "expired": {
+    "message": "Session terminée. Collez de nouveau vos identifiants ou désactivez le proxy."
   }
 }

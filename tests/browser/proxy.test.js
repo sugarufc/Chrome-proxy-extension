@@ -1,0 +1,238 @@
+const assert = require("node:assert/strict");
+const test = require("node:test");
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
+const { execFileSync } = require("node:child_process");
+const { setTimeout: wait } = require("node:timers/promises");
+const { env } = require("node:process");
+const { chromium } = require("playwright");
+const { startLab } = require("./loopback.js");
+
+test("built ZIP: routing, recovery and browser lifetime", { timeout: 90000 }, async (t) => {
+  const lab = await startLab(t);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "proxy-switcher-"));
+  const extension = path.join(root, "extension");
+  const errors = [];
+  let context, popup, page;
+  t.after(async () => {
+    await context?.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  execFileSync("unzip", ["-q", "dist/proxy-switcher.zip", "-d", extension]);
+  async function launch() {
+    await context?.close();
+    context = await chromium.launchPersistentContext(path.join(root, "profile"), {
+      executablePath: env.CHROME_PATH || chromium.executablePath(),
+      headless: true,
+      args: [
+        "--ignore-certificate-errors-spki-list=" + lab.pin,
+        "--disable-extensions-except=" + extension,
+        "--load-extension=" + extension,
+        "--disable-background-networking",
+        "--host-resolver-rules=MAP local-audit.invalid 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE [::1], EXCLUDE ::1",
+      ],
+    });
+    context.setDefaultTimeout(5000);
+    context.on("console", (msg) => {
+      if (msg.type() === "error" && msg.location().url?.startsWith("chrome-extension:")) errors.push("console");
+    });
+    context.on("weberror", () => errors.push("page"));
+    const worker = context.serviceWorkers()[0] || (await context.waitForEvent("serviceworker"));
+    popup = await context.newPage();
+    await popup.setViewportSize({ width: 380, height: 600 });
+    await popup.goto(new URL("popup.html", worker.url()).href);
+    page = await context.newPage();
+  }
+  async function send(command, input, remember = false) {
+    return popup.evaluate(
+      async (msg) => {
+        const { ok, status } = await globalThis.chrome.runtime.sendMessage(msg);
+        return { ok, active: status?.active, label: status?.label, health: status?.health, remember: status?.remember };
+      },
+      { command, input, remember },
+    );
+  }
+  async function connect(input, remember) {
+    const status = await send("connect", input, remember);
+    assert.ok(status.ok && status.active);
+  }
+  async function visit(url) {
+    const response = await page.goto(url);
+    assert.equal(response.status(), 200);
+    return response.text();
+  }
+  async function expectHealth(health) {
+    await popup.waitForFunction(
+      async (wanted) => (await globalThis.chrome.storage.local.get("health")).health === wanted,
+      health,
+    );
+  }
+
+  async function stopBackground() {
+    // Test a cold first navigation without relying on a particular idle timeout.
+    const cdp = await context.newCDPSession(page);
+    const workerUrl = new URL("background.js", popup.url()).href;
+    const running = Promise.withResolvers();
+    const stopped = Promise.withResolvers();
+    cdp.on("ServiceWorker.workerVersionUpdated", ({ versions }) => {
+      for (const version of versions) {
+        if (version.scriptURL !== workerUrl) continue;
+        if (version.runningStatus === "running") running.resolve(version.versionId);
+        if (version.runningStatus === "stopped") stopped.resolve();
+      }
+    });
+    await cdp.send("ServiceWorker.enable");
+    const versionId = await running.promise;
+    await cdp.send("ServiceWorker.stopWorker", { versionId });
+    await stopped.promise;
+    await cdp.detach();
+  }
+
+  const open = await lab.proxy();
+  const auth = await lab.proxy({ auth: true });
+  const secure = await lab.proxy({ auth: true, secure: true });
+  await launch();
+  t.diagnostic("Chrome " + context.browser().version());
+  await popup.check("#disclaimerCheckbox");
+  await popup.click("#acceptButton");
+  await popup.waitForSelector("#proxyInput");
+  for (const url of [lab.http, lab.https]) assert.equal(await visit(url), "direct");
+
+  const before = lab.counters.direct;
+  await connect(auth.wrong);
+  const tabs = await Promise.all(Array.from({ length: 6 }, () => context.newPage()));
+  await Promise.allSettled(tabs.map((tab, i) => tab.goto(lab.http + "/fail" + i, { timeout: 3000 })));
+  await expectHealth("blocked");
+  await Promise.all(tabs.map((tab) => tab.close()));
+  assert.ok(lab.counters.refused >= 3);
+  assert.equal((await send("getStatus")).active, true);
+  await page.goto(lab.http + "/blocked", { timeout: 2000 }).catch(() => {});
+  assert.equal(lab.counters.direct, before);
+  await popup.locator("#proxyInput").fill(auth.input);
+  await popup.locator("#proxyInput").press("Enter");
+  await expectHealth("pending");
+  await popup.waitForFunction(() => globalThis.document.querySelector("#proxyInput").value.includes("••••••"));
+  assert.equal(await visit(lab.http), "proxied");
+  await expectHealth("ok");
+  assert.equal((await send("connect", auth.wrong)).ok, false);
+  assert.ok(
+    await popup.evaluate(async () => {
+      const { proxy } = await globalThis.chrome.storage.local.get("proxy");
+      return Boolean(proxy.sessionKey && !proxy.username && !proxy.password);
+    }),
+  );
+  for (const persist of [true, false]) {
+    await popup.locator("#rememberLogin").setChecked(persist);
+    await popup.waitForFunction(async (wanted) => {
+      const { proxy, health } = await globalThis.chrome.storage.local.get(["proxy", "health"]);
+      return (
+        health === "ok" &&
+        Boolean(proxy.password) === wanted &&
+        !globalThis.document.querySelector("#rememberLogin").disabled
+      );
+    }, persist);
+  }
+
+  const ipv6 = await lab.proxy({ auth: true, ipv6: true });
+  for (const target of [ipv6, secure, open]) {
+    await connect(target.input);
+    if (target === secure) await stopBackground();
+    assert.equal(await visit(lab.http), "proxied");
+    await expectHealth("ok");
+    assert.equal(await visit(lab.https), "proxied");
+  }
+
+  await connect(await lab.unavailable());
+  await connect(await lab.unavailable());
+  await page.goto(lab.http + "/failed").catch(() => {});
+  await popup.waitForFunction(async () => (await globalThis.chrome.storage.local.get("lastError")).lastError);
+  assert.equal((await send("getStatus")).label, open.address);
+  assert.equal(await visit(lab.http), "proxied");
+  await expectHealth("ok");
+
+  // Keep requests in flight throughout the transition, not just before and after it.
+  for (const [name, url] of [
+    ["HTTP", lab.http],
+    ["HTTPS", lab.https],
+  ]) {
+    assert.equal(await visit(url), "proxied");
+    const start = lab.counters.proxied;
+    await page.evaluate(() => {
+      const state = globalThis;
+      state.running = true;
+      state.failures = 0;
+      state.batch = Promise.all(
+        Array.from({ length: 3 }, async (_, i) => {
+          for (let n = 0; state.running && n < 5000; n++) {
+            try {
+              const response = await state.fetch("/load/" + i + "/" + n, { cache: "no-store" });
+              if ((await response.text()) !== "proxied") state.failures++;
+            } catch {
+              state.failures++;
+            }
+          }
+        }),
+      );
+    });
+    await wait(60);
+    for (let i = 0; i < 60; i++) await connect(i % 2 ? open.input : auth.input);
+    const failed = await page.evaluate(async () => {
+      globalThis.running = false;
+      await globalThis.batch;
+      return globalThis.failures;
+    });
+    const successful = lab.counters.proxied - start;
+    t.diagnostic(
+      name +
+        ": 60 switches, " +
+        successful +
+        " proxied, " +
+        (lab.counters.direct - before) +
+        " direct, " +
+        failed +
+        " failed",
+    );
+    assert.ok(successful >= 30);
+    assert.equal(lab.counters.direct, before);
+    assert.equal(failed, 0);
+  }
+
+  await connect(auth.input);
+  assert.equal(await visit(lab.http), "proxied");
+  await launch();
+  await expectHealth("blocked");
+  assert.equal((await send("getStatus")).active, true);
+  await connect(auth.input, true);
+  assert.equal(await visit(lab.http), "proxied");
+  await launch();
+  assert.equal((await send("getStatus")).remember, true);
+  assert.equal(await visit(lab.http), "proxied");
+  await expectHealth("ok");
+  assert.equal((await send("forget")).active, false);
+  assert.equal((await send("connect", auth.address)).ok, false);
+
+  const popupUrl = popup.url();
+  const management = await context.newPage();
+  await management.goto("chrome://extensions/");
+  const item = management.locator("extensions-item").filter({ hasText: "Proxy Switcher" });
+  await item.waitFor();
+  const dev = management.locator("#devMode");
+  if (!(await dev.evaluate((el) => el.checked))) await dev.click();
+  const workerReady = context.waitForEvent("serviceworker");
+  await item.locator("#dev-reload-button").click();
+  await workerReady;
+  popup = await context.newPage();
+  await popup.goto(popupUrl);
+  await popup.waitForSelector("#proxyInput");
+  assert.equal((await send("connect", auth.address)).ok, false);
+  assert.equal(await visit(lab.http), "direct");
+  await launch();
+  await connect(auth.input);
+  assert.equal(await visit(lab.https), "proxied");
+  await popup.locator("#switchLabel").click();
+  await expectHealth("off");
+  assert.equal((await send("getStatus")).active, false);
+  assert.equal(await visit(lab.https), "direct");
+  assert.deepEqual(errors, []);
+});
