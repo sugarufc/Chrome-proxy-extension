@@ -10,22 +10,22 @@ Configure Chrome to use your own HTTP or HTTPS proxy.
 
 ## Full description
 
-For version 4.3.0. Paste the block below into the store as is (plain text, `•` bullets).
+For version 4.3.1. Paste the block below into the store as is (plain text, `•` bullets).
 
 ```text
 Proxy Switcher is a single-purpose Chrome extension for applying a user-provided proxy configuration inside Chrome.
 
 What it does:
-• Accepts your proxy as a single string: scheme://user:pass@host:port, user:pass@host:port, host:port, or host:port:user:pass (including special characters in passwords)
+• Accepts your proxy as a single string: scheme://user:pass@host:port, user:pass@host:port, host:port, or host:port:user:pass (use an explicit URL with percent-encoded credentials for ambiguous inputs)
 • Turns the proxy on and off with one toggle or the Alt+Shift+P keyboard shortcut, and switches to a new proxy in one click
-• Reconnects the proxy automatically after a browser restart if it was on
+• Restores an enabled route after restart. Save the login for automatic authentication or enter it again.
 • Always connects local addresses (localhost, 127.0.0.1) directly
 • Sends your proxy login only to your proxy, never to websites
 • Avoids breaking Incognito tabs when "Allow in Incognito" is off for authenticated proxies
-• Can restore the previous server if a switch fails within 25 seconds, without sending any test requests
+• Shows connection status based on your page loads. Can restore the previous working server if a switch fails within 25 seconds. No test requests.
 • Warns about cached logins. Fully quit and reopen Chrome before changing accounts on the same proxy.
 • Follows your system's light or dark theme
-• Stores the proxy and its password locally on your device, unencrypted; "Forget saved data" removes the saved proxy and password. Do not use on shared computers.
+• Keeps new logins in memory by default. Saving a login across restarts stores it unencrypted on your device. "Forget saved data" removes the saved proxy and login. Do not use on shared computers.
 
 What it does not do:
 • It does not provide proxy servers
@@ -59,7 +59,7 @@ Required to save proxy settings and locally stored credentials/preferences on th
 
 ### webRequest
 
-Required to handle proxy authentication challenges and briefly detect failed server switches on top-level navigations.
+Required to handle proxy authentication challenges and detect proxy failures and recovery on top-level navigations.
 
 ### webRequestAuthProvider
 
@@ -73,27 +73,23 @@ This permission is not used to collect browsing history or transmit user data to
 
 ## Chrome Web Store Privacy Practices
 
-Use these answers in the Chrome Web Store developer dashboard.
+Use these notes to review the dashboard disclosures against the published policy. The developer receives no telemetry. The extension still handles authentication information and processes navigation events locally.
 
-| Question                        | Answer  |
-| ------------------------------- | ------- |
-| Developer collects user data    | **No**  |
-| Extension stores data locally   | **Yes** |
-| Data sharing with third parties | **No**  |
-| Analytics                       | **No**  |
-| Remote servers / remote code    | **No**  |
-| Browsing history collection     | **No**  |
-| Visited URLs collection         | **No**  |
-| Traffic content collection      | **No**  |
+| Data or activity   | Handling                                                                                                                           |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Authentication     | Chrome can supply credentials to the user-selected proxy, never to websites or the developer.                                      |
+| Browsing activity  | Top-level HTTP(S) hosts and request outcomes are processed locally for status and recovery. No URLs or browsing history are saved. |
+| Proxy provider     | Chrome routes non-bypassed traffic to the user's chosen server. The provider can see connection information.                       |
+| Developer services | No analytics, traffic collection, developer-operated proxy servers or remote code.                                                 |
 
 ### Locally stored data
 
 - proxy scheme
 - proxy host
 - proxy port
-- proxy username
-- proxy password (stored locally so the proxy can reconnect after a browser restart)
-- session-only hashed endpoint markers and salted login fingerprints to detect cached login conflicts
+- proxy username and password (session-only by default, optionally persisted locally without encryption)
+- connection status, error messages and disclaimer acceptance
+- local hashed endpoint markers until browser startup and session-only salted login fingerprints to detect cached login conflicts
 
 The developer does not receive, transmit, sell, or store this data on external servers.
 
@@ -104,7 +100,7 @@ The developer does not receive, transmit, sell, or store this data on external s
 - No analytics
 - No remote code
 
-Publish `PRIVACY.md` at a public URL and link it in the store listing before submission.
+Verify that the public policy matches `PRIVACY.md` before submission.
 
 - Privacy policy URL: https://sugarufc.github.io/Chrome-proxy-extension/privacy.html
 
@@ -122,7 +118,7 @@ This extension only configures Chrome to use the proxy you provide. It does not 
 
 ## Store graphics
 
-The images show the 4.2 popup. Refresh the screenshots before submitting 4.3.
+The screenshots show the English 4.3.1 popup. The connected example uses a local HTTPS test proxy and disposable credentials. No real account is shown.
 
 | Asset            | File                                               | Size     | Use in Chrome Web Store |
 | ---------------- | -------------------------------------------------- | -------- | ----------------------- |
@@ -134,9 +130,9 @@ The images show the 4.2 popup. Refresh the screenshots before submitting 4.3.
 
 ## Screenshot captions
 
-1. Overview — Paste a proxy, flip the switch. HTTP and HTTPS, reconnects after a browser restart.
-2. On — The status pill shows the active proxy; click the toggle to turn it off or Switch to change on the fly.
-3. Disclaimer — Review the disclaimer and user responsibility notice before first use.
+1. Overview — Paste your HTTP or HTTPS proxy and flip the switch.
+2. On — Check the active proxy and choose whether to save the login, in light or dark mode.
+3. Before you continue — Review how the extension handles your login before first use.
 
 ## Prohibited marketing phrases
 
