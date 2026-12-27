@@ -66,7 +66,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 // already a complete profile in 4.x; never duplicate it in the saved list.
 async function readState(includeProfiles = false) {
   const keys = ["active", "proxy", "disclaimerAccepted", "lastError", "health", "regularOnly"];
-  if (includeProfiles) keys.push("otherProxies");
+  if (includeProfiles) keys.push("otherProxies", "verifiedEndpoint");
   const state = await local.get(keys);
   // Updating clears 4.3's session-only credentials. Don't promote them to disk
   // or silently connect to the same server without authentication.
@@ -81,8 +81,27 @@ function savedProxies(state) {
 
 function saveProxy(state, proxy, changes) {
   const id = proxyLabel(proxy);
-  const otherProxies = savedProxies(state).filter((item) => proxyLabel(item) !== id);
+  const profiles = savedProxies(state);
+  const otherProxies = profiles.filter((item) => proxyLabel(item) !== id);
+  const old = profiles.find((item) => proxyLabel(item) === id);
+  // Preserve only the original login across multiple edits. Never copy it to a different endpoint.
+  const backup = old?.previousLogin || (old?.username && { username: old.username, password: old.password });
+  if (backup && (backup.username !== proxy.username || backup.password !== proxy.password)) {
+    proxy = { ...proxy, previousLogin: backup };
+  }
   return local.set({ proxy, otherProxies, ...changes });
+}
+
+async function restoreLogin({ id }) {
+  const state = await readState(true);
+  if (!state.disclaimerAccepted || !state.proxy?.previousLogin || id !== proxyLabel(state.proxy)) {
+    throw new Error(t("invalid"));
+  }
+  const { previousLogin, ...server } = state.proxy;
+  const proxy = { ...server, username: previousLogin.username, password: previousLogin.password };
+  if (state.active) return connectProxy(proxy);
+  await checkLogin(proxy);
+  await saveProxy(state, proxy, { lastError: "" });
 }
 
 async function selectProxy({ id }) {
@@ -132,10 +151,15 @@ async function checkLogin(proxy, recordAttempt = false) {
   if (previous) {
     if (!previous.salt || previous.hash !== (await digest(previous.salt + formatProxyString(proxy))))
       throw new Error(CACHE_WARNING);
-  } else if (disk[key]) {
-    // Reloading the extension clears session storage but not Chrome's HTTP auth cache.
-    throw new Error(CACHE_WARNING);
-  } else if (recordAttempt) {
+    return;
+  }
+  if (disk[key]) {
+    // Reload clears session storage but not Chrome's auth cache. A marked endpoint cannot
+    // change its saved login without passing this check. Forget leaves no match to trust.
+    const saved = savedProxies(await readState(true)).find((item) => proxyLabel(item) === proxyLabel(proxy));
+    if (!saved?.username || formatProxyString(saved) !== formatProxyString(proxy)) throw new Error(CACHE_WARNING);
+  }
+  if (recordAttempt && !disk[key]) {
     const salt = crypto.randomUUID();
     await local.set({ [key]: true });
     await withTimeout(
@@ -211,6 +235,11 @@ function finishNavigation({ requestId, fromCache, statusCode, error, incognito }
     const warning = health === "unreachable" ? t("unreachable") : "";
     // Keep an unread rollback notice, but never replay one the popup has acknowledged.
     const update = { health };
+    if (!failed) update.verifiedEndpoint = proxyLabel(state.proxy);
+    if (!failed && state.proxy.previousLogin) {
+      update.proxy = { ...state.proxy };
+      delete update.proxy.previousLogin;
+    }
     if (warning || state.health === "unreachable") update.lastError = warning;
     await local.set(update);
     if (!failed) {
@@ -365,12 +394,12 @@ async function clearProxy(regularOnly = false) {
 }
 
 async function turnOff(error = "") {
-  const previous = await local.get(["active", "lastError", "health", "regularOnly"]);
+  const previous = await local.get(["active", "lastError", "health", "regularOnly", "verifiedEndpoint"]);
   changing = true;
   resetRoute();
   try {
     // Don't remove the route when the user's choice cannot be saved.
-    await local.set({ active: false, health: "off", lastError: error });
+    await local.set({ active: false, health: "off", lastError: error, verifiedEndpoint: "" });
     try {
       await clearProxy(previous.regularOnly);
     } catch (failure) {
@@ -388,14 +417,25 @@ async function turnOff(error = "") {
 async function connectProxy(proxy, restoring = false) {
   await checkLogin(proxy);
   const previous = await readState(true);
-  const fallback =
-    previous.active && previous.health === "ok" && !previous.missing ? previous.proxy : pendingSwitch?.previous;
+  // Restoring a working server leaves health pending until the next page load.
+  // Remember its ID across immediate retries, but never treat an edited login as verified.
+  const verified = previous.health === "ok" ? proxyLabel(previous.proxy) : previous.verifiedEndpoint;
+  const fallback = previous.active && savedProxies(previous).find((item) => proxyLabel(item) === verified);
+  const sameEndpoint = fallback && proxyLabel(proxy) === verified;
+  const verifiedEndpoint =
+    fallback && (!sameEndpoint || formatProxyString(fallback) === formatProxyString(proxy)) ? verified : "";
   const notice = restoring ? RESTORED_MESSAGE : "";
   changing = true;
   resetRoute();
   try {
     const regularOnly = await applyProxy(proxy, Boolean(previous.regularOnly));
-    await saveProxy(previous, proxy, { active: true, regularOnly, health: "pending", lastError: notice });
+    await saveProxy(previous, proxy, {
+      active: true,
+      regularOnly,
+      health: "pending",
+      lastError: notice,
+      verifiedEndpoint,
+    });
   } catch (error) {
     deadline = Math.max(deadline, Date.now() + 3000);
     if (previous.active && previous.proxy) {
@@ -416,7 +456,7 @@ async function connectProxy(proxy, restoring = false) {
     changing = false;
     invalidateAuth();
   }
-  if (!restoring && fallback && proxyLabel(fallback) !== proxyLabel(proxy)) watchSwitch(fallback);
+  if (!restoring && fallback && !sameEndpoint) watchSwitch(fallback);
   monitoring = true;
   setIcon(true, notice, proxyLabel(proxy));
 }
@@ -473,6 +513,7 @@ async function getStatus(opened = false, verify = false) {
     active,
     label,
     input: state.missing ? "" : formatProxyString(state.proxy),
+    canRestoreLogin: Boolean(state.proxy?.previousLogin),
     profiles: savedProxies(state).map(proxyLabel),
     health: active ? state.health || "pending" : "off",
     error,
@@ -502,25 +543,42 @@ function importOldProxy(profile, password) {
   }
 }
 
-// Pre-4.0 data had several profiles. Keep the proxy that was in use (or selected).
+// Prefer the connected snapshot, then the selected entry, then the remaining valid endpoints.
+function importProfiles(old) {
+  const profiles = Array.isArray(old.proxyProfiles) ? old.proxyProfiles.filter(Boolean) : [];
+  const passwords = old.profilePasswords || {};
+  const selected = profiles.find((item) => item.id === old.selectedProfileId);
+  const primary = old.activeProxy || selected || old.proxyProfile;
+  const id = old.activeProxy ? old.activeProfileId : old.selectedProfileId;
+  const passwordFor = (key) =>
+    key && Object.hasOwn(passwords, key) && typeof passwords[key] === "string" ? passwords[key] : "";
+  const linked = profiles.find((item) => item.id === id);
+  // An old active snapshot can outlive an edit to its linked profile.
+  const matches =
+    !linked ||
+    (proxyLabel(linked).toLowerCase() === proxyLabel(primary).toLowerCase() &&
+      (linked.username || "") === (primary?.username || ""));
+  const current = importOldProxy(primary, matches ? passwordFor(id) || old.savedPassword : "");
+  const imported = new Map();
+  function add(proxy) {
+    if (proxy && !imported.has(proxyLabel(proxy))) imported.set(proxyLabel(proxy), proxy);
+  }
+  add(current);
+  if (selected) add(importOldProxy(selected, passwordFor(selected.id)));
+  for (const item of profiles) add(importOldProxy(item, passwordFor(item.id)));
+  const [proxy, ...otherProxies] = imported.values();
+  // Never connect a different server just because the original could not be migrated.
+  return { ...(proxy ? { proxy, otherProxies } : {}), active: Boolean(current && old.active) };
+}
+
 async function migrateOldData() {
   const old = await local.get(null);
   if (!OLD_KEYS.some((key) => key in old)) {
     return;
   }
 
-  const profiles = Array.isArray(old.proxyProfiles) ? old.proxyProfiles : [];
-  // The password must belong to the same proxy: the connected one, otherwise the selected one.
-  const profileId = old.activeProxy ? old.activeProfileId : old.selectedProfileId;
-  const profile = old.activeProxy || profiles.find((item) => item.id === profileId) || old.proxyProfile;
-  const password = ((old.profilePasswords || {})[profileId] || old.savedPassword || "").toString();
-  const proxy = old.proxy ? null : importOldProxy(profile, password);
-
-  if (proxy) {
-    await local.set({ proxy });
-  } else if (!old.proxy) {
-    await local.set({ active: false });
-  }
+  // One write before cleanup: a failed import keeps all source data for the next run.
+  if (!old.proxy) await local.set(importProfiles(old));
   await local.remove(OLD_KEYS);
   if (chrome.storage.session) {
     await withTimeout(chrome.storage.session.clear());
@@ -542,10 +600,11 @@ async function restore(startup = false) {
   }
   try {
     const regularOnly = await applyProxy(proxy);
-    if (state.missing) throw new Error(t("expired"));
     await checkLogin(proxy);
-    if (!startup && state.health === "blocked") throw new Error(state.lastError || AUTH_FAILURE_MESSAGE);
-    await local.set({ lastError: "", health: "pending", regularOnly });
+    if (state.missing) throw new Error(t("expired"));
+    if (!startup && state.health === "blocked" && state.lastError !== CACHE_WARNING)
+      throw new Error(state.lastError || AUTH_FAILURE_MESSAGE);
+    await local.set({ lastError: "", health: "pending", regularOnly, verifiedEndpoint: "" });
     setIcon(true, "", proxyLabel(proxy));
   } catch (error) {
     // A restart without session credentials must not silently enable a direct connection.
@@ -683,6 +742,7 @@ const COMMANDS = {
   },
   acceptDisclaimer: () => local.set({ disclaimerAccepted: true }),
   selectProxy,
+  restoreLogin,
   forgetSelected,
   connect: async (message) => {
     const { disclaimerAccepted } = await local.get("disclaimerAccepted");

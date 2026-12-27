@@ -149,6 +149,9 @@
   "newProxy": {
     "message": "새 프록시"
   },
+  "restoreLogin": {
+    "message": "이전 로그인 정보 복원"
+  },
   "forgetSelected": {
     "message": "현재 항목 삭제"
   },

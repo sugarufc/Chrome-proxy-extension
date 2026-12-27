@@ -32,7 +32,10 @@ Use this checklist before submitting to the Chrome Web Store.
 - [ ] New routes start as Configured. A non-local, uncached 2xx or 3xx navigation changes that to On. Two explicit proxy failures outside recovery show Problem, and a successful navigation clears it.
 - [ ] Switch rapidly from working A to unavailable B and C. A failed navigation on C must restore A, not B.
 - [ ] After a successful login, replacing credentials on that server is blocked. Fully quit Chrome before switching accounts.
+- [ ] Reload the extension with a working saved login. The same login still works, a different account is blocked and no stale error appears.
+- [ ] After a browser restart with the proxy off, enter the wrong password for a saved profile. Restore the previous login, verify it is masked and load a page. A successful edit or profile deletion must remove the backup.
 - [ ] Switch to an unreachable server and load a new non-local page within 25 s. A proxy connection failure restores the old server. The notice clears after opening the popup.
+- [ ] Immediately retry the dead server without reloading the working page. It must fall back again. After another server succeeds, that server becomes the fallback.
 - [ ] Repeat with rejected credentials on a different server. A cached or localhost page must not end recovery. A tunnel error on its own must not switch servers.
 - [ ] After a successful network navigation or 25 s, a later site failure does not roll back the proxy.
 - [ ] With **Allow in Incognito** disabled, an authenticated proxy shows the Incognito notice and does not trigger auth prompts in Incognito windows
@@ -45,9 +48,9 @@ Use this checklist before submitting to the Chrome Web Store.
 - [ ] `Alt+Shift+P` turns the proxy on, and off again (or opens the popup if no proxy is saved)
 - [ ] The toolbar icon clearly distinguishes gray off vs color+green-badge on states, including after the shortcut
 - [ ] After restart, an enabled open proxy or one with a saved login reconnects automatically.
-- [ ] On upgrade from a 4.3.1/4.3.2 session-only login, the route stays configured, an error requests a fresh login, and the shortcut can turn it off. Re-entering the login saves it across restarts.
+- [ ] On upgrade from a 4.3.1/4.3.2 session-only login, the route stays configured and the shortcut can turn it off. A previous cache marker requires a full Chrome restart before re-entry. Re-entering the login saves it across restarts.
 - [ ] After a browser restart with the proxy off, it stays off
-- [ ] Updating from 3.x keeps the proxy that was in use
+- [ ] Updating from 3.x keeps all compatible endpoints with their own credentials and prefers the active proxy. An invalid active profile must not turn on another server.
 
 ## Data
 

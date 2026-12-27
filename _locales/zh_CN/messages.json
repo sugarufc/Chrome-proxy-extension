@@ -149,6 +149,9 @@
   "newProxy": {
     "message": "新代理"
   },
+  "restoreLogin": {
+    "message": "恢复上次的登录信息"
+  },
   "forgetSelected": {
     "message": "删除当前代理"
   },

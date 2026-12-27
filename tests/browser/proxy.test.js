@@ -62,6 +62,33 @@ test("built ZIP: routing, recovery and browser lifetime", { timeout: 90000 }, as
     assert.equal(response.status(), 200);
     return response.text();
   }
+  async function expectNavigationFailure(route, expected) {
+    // Chrome can still be navigating to its error page after goto rejects.
+    const tab = await context.newPage();
+    try {
+      await assert.rejects(tab.goto(lab.http + route), expected);
+    } finally {
+      await tab.close();
+    }
+  }
+  async function reloadExtension() {
+    const popupUrl = popup.url();
+    await popup.close();
+    const management = await context.newPage();
+    await management.goto("chrome://extensions/");
+    const item = management.locator("extensions-item").filter({ hasText: "Proxy Switcher" });
+    await item.waitFor();
+    const dev = management.locator("#devMode");
+    if (!(await dev.evaluate((el) => el.checked))) await dev.click();
+    const workerReady = context.waitForEvent("serviceworker");
+    await item.locator("#dev-reload-button").click();
+    await workerReady;
+    await management.close();
+    popup = await context.newPage();
+    await popup.setViewportSize({ width: 380, height: 600 });
+    await popup.goto(popupUrl);
+    await popup.waitForSelector("#proxyInput");
+  }
   async function expectHealth(health) {
     await popup.waitForFunction(
       async (wanted) => (await globalThis.chrome.storage.local.get("health")).health === wanted,
@@ -107,7 +134,7 @@ test("built ZIP: routing, recovery and browser lifetime", { timeout: 90000 }, as
   await Promise.all(tabs.map((tab) => tab.close()));
   assert.ok(lab.counters.refused >= 3);
   assert.equal((await send("getStatus")).active, true);
-  await page.goto(lab.http + "/blocked", { timeout: 2000 }).catch(() => {});
+  await expectNavigationFailure("/blocked", /net::ERR_(HTTP_RESPONSE_CODE_FAILURE|ABORTED|FAILED)/);
   assert.equal(lab.counters.direct, before);
   await popup.locator("#proxyInput").evaluate((field, input) => {
     const clipboardData = new globalThis.DataTransfer();
@@ -129,12 +156,20 @@ test("built ZIP: routing, recovery and browser lifetime", { timeout: 90000 }, as
       return Boolean(!proxy.sessionKey && proxy.username && proxy.password);
     }),
   );
-  await popup.reload();
+  await reloadExtension();
+  assert.notEqual((await send("getStatus")).health, "blocked");
+  assert.equal(await visit(lab.http), "proxied");
+  await expectHealth("ok");
+  await connect(auth.input);
+  assert.equal((await send("connect", auth.wrong)).ok, false);
   await popup.waitForFunction(() => globalThis.document.querySelector("#proxyInput").value.includes("••••••"));
   assert.equal(await popup.isVisible("#profileSelect"), false);
   await popup.fill("#proxyInput", open.input);
   await popup.click("#switchButton");
-  await popup.waitForSelector("#profileSelect");
+  await popup.waitForFunction((id) => {
+    const select = globalThis.document.querySelector("#profileSelect");
+    return !select.disabled && !select.hidden && select.value === id;
+  }, open.address);
   assert.equal(await popup.inputValue("#profileSelect"), open.address);
   await popup.selectOption("#profileSelect", auth.address);
   await popup.waitForFunction(
@@ -154,10 +189,13 @@ test("built ZIP: routing, recovery and browser lifetime", { timeout: 90000 }, as
   }
 
   await connect(await lab.unavailable());
-  await connect(await lab.unavailable());
-  await page.goto(lab.http + "/failed").catch(() => {});
-  await popup.waitForFunction(async () => (await globalThis.chrome.storage.local.get("lastError")).lastError);
-  assert.equal((await send("getStatus")).label, open.address);
+  const down = await lab.unavailable();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await connect(down);
+    await expectNavigationFailure("/failed", /net::ERR_PROXY_CONNECTION_FAILED/);
+    await popup.waitForFunction(async () => (await globalThis.chrome.storage.local.get("lastError")).lastError);
+    assert.equal((await send("getStatus")).label, open.address);
+  }
   assert.equal(await visit(lab.http), "proxied");
   await expectHealth("ok");
 
@@ -222,19 +260,7 @@ test("built ZIP: routing, recovery and browser lifetime", { timeout: 90000 }, as
   assert.deepEqual((await send("getStatus")).profiles, []);
   assert.equal((await send("connect", auth.address)).ok, false);
 
-  const popupUrl = popup.url();
-  const management = await context.newPage();
-  await management.goto("chrome://extensions/");
-  const item = management.locator("extensions-item").filter({ hasText: "Proxy Switcher" });
-  await item.waitFor();
-  const dev = management.locator("#devMode");
-  if (!(await dev.evaluate((el) => el.checked))) await dev.click();
-  const workerReady = context.waitForEvent("serviceworker");
-  await item.locator("#dev-reload-button").click();
-  await workerReady;
-  popup = await context.newPage();
-  await popup.goto(popupUrl);
-  await popup.waitForSelector("#proxyInput");
+  await reloadExtension();
   assert.equal((await send("connect", auth.address)).ok, false);
   assert.equal(await visit(lab.http), "direct");
   await launch();
@@ -247,8 +273,66 @@ test("built ZIP: routing, recovery and browser lifetime", { timeout: 90000 }, as
   await launch();
   await popup.waitForSelector("#proxyInput");
   assert.equal((await send("getStatus")).active, false);
+  // A fresh browser session allows an edit to this previously working account.
+  await connect(auth.wrong);
+  await expectNavigationFailure("/typo", /net::ERR_(HTTP_RESPONSE_CODE_FAILURE|ABORTED|FAILED)/);
+  await expectHealth("blocked");
+  await popup.click("#restoreLogin");
+  await expectHealth("pending");
+  await popup.waitForSelector("#restoreLogin", { state: "hidden" });
+  assert.equal(await visit(lab.http), "proxied");
+  await expectHealth("ok");
+  assert.equal(
+    await popup.evaluate(async () => {
+      const { proxy } = await globalThis.chrome.storage.local.get("proxy");
+      return !proxy.previousLogin && proxy.password !== "wrong";
+    }),
+    true,
+  );
+  await popup.click("#switchLabel");
+  await expectHealth("off");
+  await popup.waitForSelector("#proxyToggle:enabled", { state: "attached" });
   await popup.click("#switchLabel");
   await expectHealth("pending");
   assert.equal(await visit(lab.http), "proxied");
+  await expectHealth("ok");
+
+  // Seed the 3.x layout in the disposable profile and exercise the real onInstalled path.
+  await send("forget");
+  await popup.evaluate(
+    async ([first, second]) => {
+      const profiles = [first, second].map((input, index) => {
+        const url = new URL(input);
+        return {
+          id: String(index),
+          scheme: url.protocol.slice(0, -1),
+          host: url.hostname,
+          port: Number(url.port),
+          username: url.username,
+        };
+      });
+      await globalThis.chrome.storage.local.set({
+        active: true,
+        activeProxy: profiles[0],
+        activeProfileId: "0",
+        selectedProfileId: "1",
+        proxyProfiles: profiles,
+        profilePasswords: { 1: new URL(second).password },
+      });
+    },
+    [open.input, secure.input],
+  );
+  await reloadExtension();
+  const imported = await send("getStatus");
+  assert.deepEqual(imported.profiles, [open.address, secure.address]);
+  assert.equal(imported.active, true);
+  assert.equal(await visit(lab.http), "proxied");
+  await popup.selectOption("#profileSelect", secure.address);
+  await popup.waitForFunction(
+    (id) => globalThis.document.querySelector("#statusText").textContent.includes(id),
+    secure.address,
+  );
+  assert.equal(await visit(lab.https), "proxied");
+  await expectHealth("ok");
   assert.deepEqual(errors, []);
 });

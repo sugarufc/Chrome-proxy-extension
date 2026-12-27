@@ -2,7 +2,7 @@
 
 [Open all 12 localized listings](STORE_LOCALIZATIONS.md) · [English](STORE_LOCALIZATIONS.md#en) · [Русский](STORE_LOCALIZATIONS.md#ru)
 
-Draft for version 4.4.0 of the [existing store item](https://chromewebstore.google.com/detail/proxy-switcher/mjcbfggiiolljhafinffnemnnobebpcc). Update all descriptions, the storage justification and the published policy together before submission.
+Draft for version 4.4.1 of the [existing store item](https://chromewebstore.google.com/detail/proxy-switcher/mjcbfggiiolljhafinffnemnnobebpcc). Update all descriptions, the storage justification and the published policy together before submission.
 
 ## Positioning
 
@@ -67,7 +67,7 @@ Required to apply and clear the user's proxy configuration in Chrome.
 
 ### storage
 
-Required to switch between local profiles and restore the active connection across browser restarts. Applying a proxy automatically saves its address and credentials without encryption on the device. Users can delete the current profile or all profiles. Status, disclaimer acceptance and cache protection markers are also stored locally.
+Required to switch between local profiles and restore the active connection across browser restarts. Applying a proxy automatically saves its address and credentials without encryption on the device. A login edit keeps one previous login until successful navigation, undo or deletion. Users can delete the current profile or all profiles. Status, the last verified endpoint, disclaimer acceptance and cache protection markers are also stored locally.
 
 ### webRequest
 
@@ -130,7 +130,7 @@ This extension only configures Chrome to use the proxy you provide. It does not 
 
 ## Store graphics
 
-Before submitting 4.4.0, refresh the 4.3.1 screenshots to show the profile selector, automatic storage notice and updated disclaimer. Use only disposable test credentials.
+Before submitting 4.4.1, refresh the 4.3.1 screenshots to show the profile selector, automatic storage notice and updated disclaimer. Use only disposable test credentials.
 
 | Asset            | File                                               | Size     | Use in Chrome Web Store |
 | ---------------- | -------------------------------------------------- | -------- | ----------------------- |

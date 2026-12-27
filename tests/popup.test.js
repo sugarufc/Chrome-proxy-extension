@@ -157,6 +157,27 @@ test("the popup shows an authentication failure without dropping the route, with
   assert.equal($("proxyInput").value, "new.example.com:9090");
 });
 
+test("the restore action returns a rejected edit to the masked saved login", async () => {
+  const { $, chrome, auth } = loadPopup({ local: { disclaimerAccepted: true, proxy } });
+  await settle();
+  const restore = $("restoreLogin");
+  assert.equal(restore.hidden, true);
+  $("proxyInput").dispatch("paste", { clipboardData: { getData: () => "user:typo@proxy.example.com:8080" } });
+  flip($("proxyToggle"), true);
+  await settle();
+  for (let n = 0; n < 3; n++) await auth(challenge);
+  await settle();
+  assert.equal(restore.hidden, false);
+  assert.equal($("errorMessage").hidden, false);
+  restore.dispatch("click");
+  await settle();
+  assert.equal(restore.hidden, true);
+  assert.equal($("errorMessage").hidden, true);
+  assert.equal(chrome.storage.local.data.proxy.password, proxy.password);
+  assert.equal($("proxyInput").value, "http://user:••••••@proxy.example.com:8080");
+  assert.equal($("proxyToggle").checked, true);
+});
+
 test("pressing Enter with invalid input while connected keeps the switch on and preserves the draft", async () => {
   const { chrome, $ } = loadPopup({ local: { disclaimerAccepted: true, active: true, proxy } });
   await settle();

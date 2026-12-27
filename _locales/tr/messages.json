@@ -149,6 +149,9 @@
   "newProxy": {
     "message": "Yeni proxy"
   },
+  "restoreLogin": {
+    "message": "Önceki giriş bilgilerini geri yükle"
+  },
   "forgetSelected": {
     "message": "Geçerli olanı sil"
   },

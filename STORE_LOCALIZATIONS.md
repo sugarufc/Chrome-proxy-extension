@@ -1,6 +1,6 @@
 # Chrome Web Store copy by locale
 
-Draft [Proxy Switcher listing](STORE_LISTING.md) for version 4.4.0. Not yet submitted.
+Draft [Proxy Switcher listing](STORE_LISTING.md) for version 4.4.1. Not yet submitted.
 
 The three plain-text blocks in each section are the **title**, **short description** and **detailed description**, in that order. Only the last block goes in the dashboard. Do not copy headings or the [keyword research](STORE_LISTING.md#search-intent) into the listing.
 

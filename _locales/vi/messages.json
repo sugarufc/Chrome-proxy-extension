@@ -149,6 +149,9 @@
   "newProxy": {
     "message": "Proxy mới"
   },
+  "restoreLogin": {
+    "message": "Khôi phục thông tin đăng nhập trước"
+  },
   "forgetSelected": {
     "message": "Xóa proxy này"
   },

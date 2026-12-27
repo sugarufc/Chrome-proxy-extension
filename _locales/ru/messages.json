@@ -149,6 +149,9 @@
   "newProxy": {
     "message": "Новый прокси"
   },
+  "restoreLogin": {
+    "message": "Вернуть прежние данные входа"
+  },
   "forgetSelected": {
     "message": "Удалить текущий"
   },

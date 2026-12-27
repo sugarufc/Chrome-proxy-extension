@@ -8,6 +8,13 @@ const names = (chrome) => chrome.calls.map((call) => call.name);
 const proxy = { scheme: "http", host: "proxy.example.com", port: 8080, username: "user", password: "secret" };
 const challenge = (requestId, port = 8080) => ({ requestId, isProxy: true, challenger: { host: proxy.host, port } });
 
+async function navigate(chrome, requestId, error) {
+  const event = (name, details) => chrome.webRequest[name].listeners[0].listener({ requestId, ...details });
+  await event("onBeforeRequest", { url: "https://site.test/" });
+  if (error) await event("onErrorOccurred", { error });
+  else await event("onCompleted", { statusCode: 200 });
+}
+
 test("connect parses the pasted proxy, applies it and remembers it", async () => {
   const { chrome, send } = loadBackground({ local: { disclaimerAccepted: true } });
 
@@ -148,6 +155,7 @@ test("status shows the saved proxy string, shortcut, and stored error while off"
 
   assert.deepEqual(plain(status), {
     accepted: true,
+    canRestoreLogin: false,
     profiles: ["http://proxy.example.com:8080"],
     health: "off",
     active: false,
@@ -391,6 +399,55 @@ test("update never pairs the connected proxy with another profile's password", a
 
   assert.equal(chrome.storage.local.data.proxy, undefined);
   assert.equal(chrome.storage.local.data.active, false);
+});
+
+test("3.x migration retains distinct valid profiles and their own logins, preferring the active endpoint", async () => {
+  const active = { ...proxy, id: "a", password: undefined };
+  const selected = { ...active, id: "b", port: 3128 };
+  const profiles = [
+    { ...active, id: "duplicate", host: proxy.host.toUpperCase() },
+    selected,
+    active,
+    null,
+    { ...active, id: "open", username: "", host: "open.test" },
+    { ...active, id: "missing", host: "no-password.test" },
+    { ...active, id: "unsupported", scheme: "socks5", username: "" },
+  ];
+  const local = {
+    active: true,
+    disclaimerAccepted: true,
+    activeProxy: active,
+    activeProfileId: "a",
+    selectedProfileId: "b",
+    proxyProfiles: profiles,
+    profilePasswords: { a: "first", b: "second", duplicate: "other" },
+  };
+  const { chrome, send, fire } = loadBackground({ local });
+  const write = chrome.storage.local.set;
+  chrome.storage.local.set = async () => {
+    throw new Error("storage unavailable");
+  };
+  await assert.rejects(fire("runtime.onInstalled"), /storage unavailable/);
+  assert.equal(chrome.storage.local.data.proxyProfiles, profiles);
+  chrome.storage.local.set = write;
+  await fire("runtime.onInstalled");
+  await fire("runtime.onInstalled");
+  const { status } = await send({ command: "getStatus" });
+  assert.deepEqual(plain(status.profiles), [
+    "http://proxy.example.com:8080",
+    "http://proxy.example.com:3128",
+    "http://open.test:8080",
+  ]);
+  assert.equal(status.active, true);
+  assert.equal(chrome.storage.local.data.proxy.password, "first");
+  assert.equal(chrome.storage.local.data.otherProxies[0].password, "second");
+  assert.equal(chrome.storage.local.data.otherProxies[1].password, "");
+  assert.equal(chrome.storage.local.data.profilePasswords, undefined);
+  const invalid = loadBackground({ local: { ...local, activeProxy: { ...active, host: "changed.test" } } });
+  await invalid.fire("runtime.onInstalled");
+  assert.equal(invalid.chrome.storage.local.data.active, false);
+  assert.equal(invalid.chrome.storage.local.data.proxy.port, 3128);
+  assert.equal(invalid.chrome.storage.local.data.proxy.password, "second");
 });
 
 test("update drops old proxies it cannot carry over and turns them off", async () => {
@@ -692,6 +749,90 @@ test("Forget removes all credentials but only a new browser session expires the 
   assert.equal((await connect()).ok, true);
 });
 
+test("reload trusts only the unchanged saved login, even for an inactive profile", async () => {
+  for (const switchAway of [false, true]) {
+    const first = loadBackground({ local: { active: true, proxy, disclaimerAccepted: true } });
+    await first.auth(challenge("used"));
+    if (switchAway) await first.send({ command: "connect", input: "other.test:8080" });
+    const next = loadBackground({ local: first.chrome.storage.local.data });
+    await next.chrome.runtime.onInstalled.listeners[0].listener({ reason: "update" });
+    assert.equal(next.chrome.storage.local.data.health, "pending");
+    const connect = (input) => next.send({ command: "connect", input });
+    assert.equal((await connect("user:changed@proxy.example.com:8080")).ok, false);
+    assert.equal((await connect("proxy.example.com:8080")).ok, false);
+    assert.equal((await connect("user:secret@proxy.example.com:8080")).ok, true);
+    assert.ok((await next.auth(challenge("updated"))).authCredentials);
+    assert.equal((await connect("other:secret@proxy.example.com:8080")).ok, false);
+    await next.send({ command: "forget" });
+    assert.equal((await connect("user:secret@proxy.example.com:8080")).ok, false);
+  }
+});
+
+test("4.3 session-only cache marker asks for a restart up front and never assumes a pasted login matches", async () => {
+  const first = loadBackground({ local: { active: true, proxy, disclaimerAccepted: true } });
+  await first.auth(challenge("used"));
+  const sessionOnly = { scheme: "http", host: proxy.host, port: 8080, sessionKey: "login:legacy" };
+  const updated = loadBackground({ local: { ...first.chrome.storage.local.data, proxy: sessionOnly } });
+  await updated.chrome.runtime.onInstalled.listeners[0].listener({ reason: "update" });
+  assert.match(updated.chrome.storage.local.data.lastError, /restart/i);
+  const msg = { command: "connect", input: "user:secret@proxy.example.com:8080" };
+  assert.equal((await updated.send(msg)).ok, false);
+  await updated.fire("runtime.onStartup");
+  assert.equal((await updated.send(msg)).ok, true);
+});
+
+test("a rejected login replacement can be undone after worker restart without sending the old password automatically", async () => {
+  const first = loadBackground({ local: { disclaimerAccepted: true, proxy } });
+  const msg = { command: "connect", input: "user:typo@proxy.example.com:8080" };
+  const { status } = await first.send(msg);
+  assert.equal(status.canRestoreLogin, true);
+  assert.doesNotMatch(JSON.stringify(status), /secret/);
+  for (let i = 0; i < 3; i++) await first.auth(challenge("wrong"));
+  const next = loadBackground({ local: first.chrome.storage.local.data, session: first.chrome.storage.session.data });
+  assert.ok((await next.auth(challenge("blocked"))).cancel);
+  assert.equal((await next.send({ command: "restoreLogin", id: "http://other.test:8080" })).ok, false);
+  const restored = await next.send({ command: "restoreLogin", id: status.label });
+  assert.equal(restored.ok, true);
+  assert.equal(restored.status.active, true);
+  assert.equal(restored.status.canRestoreLogin, false);
+  assert.equal((await next.auth(challenge("restored"))).authCredentials.password, proxy.password);
+  assert.doesNotMatch(JSON.stringify(next.chrome.storage.local.data), /typo/);
+});
+
+test("an unconfirmed replacement follows its endpoint, can be undone offline and is removed by Forget", async () => {
+  const { send, chrome } = loadBackground({ local: { disclaimerAccepted: true, proxy } });
+  const { status } = await send({ command: "connect", input: "user:typo@proxy.example.com:8080" });
+  await send({ command: "connect", input: "user:second@proxy.example.com:8080" });
+  await send({ command: "disconnect" });
+  const restored = await send({ command: "restoreLogin", id: status.label });
+  assert.equal(restored.ok, true);
+  assert.equal(restored.status.active, false);
+  assert.equal(chrome.storage.local.data.proxy.password, proxy.password);
+  await send({ command: "connect", input: "user:typo@proxy.example.com:8080" });
+  await send({ command: "connect", input: "other.test:8080" });
+  assert.equal((await send({ command: "restoreLogin", id: status.label })).ok, false);
+  await send({ command: "selectProxy", id: status.label });
+  assert.equal((await send({ command: "getStatus" })).status.canRestoreLogin, true);
+  await send({ command: "forgetSelected", id: status.label });
+  assert.doesNotMatch(JSON.stringify(chrome.storage.local.data), /typo|secret/);
+});
+
+test("immediate repeat switches keep the verified fallback until a different server succeeds", async () => {
+  const { send, chrome } = loadBackground({ local: { disclaimerAccepted: true, proxy, active: true, health: "ok" } });
+  const fail = async (id) => {
+    await send({ command: "connect", input: "down.test:8080" });
+    await navigate(chrome, id, "net::ERR_PROXY_CONNECTION_FAILED");
+    return chrome.storage.local.data.proxy.host;
+  };
+  assert.equal(await fail("one"), proxy.host);
+  assert.equal(await fail("two"), proxy.host);
+  await send({ command: "connect", input: "working.test:1234" });
+  await navigate(chrome, "good");
+  assert.equal(await fail("three"), "working.test");
+  await send({ command: "disconnect" });
+  assert.equal(await fail("four"), "down.test");
+});
+
 test("profiles persist once per endpoint, reuse the 4.x proxy and switch while off without applying settings", async () => {
   const { send, chrome } = loadBackground({ local: { disclaimerAccepted: true, proxy } });
   const first = "http://proxy.example.com:8080";
@@ -701,6 +842,9 @@ test("profiles persist once per endpoint, reuse the 4.x proxy and switch while o
   assert.deepEqual(plain(chrome.storage.local.data.otherProxies), [proxy]);
   const updated = await send({ command: "connect", input: "https://demo:changed@OTHER.test:443" });
   assert.deepEqual(plain(updated.status.profiles), [second, first]);
+  assert.equal(updated.status.canRestoreLogin, true);
+  await navigate(chrome, "verified");
+  assert.equal((await send({ command: "getStatus" })).status.canRestoreLogin, false);
   assert.doesNotMatch(JSON.stringify(chrome.storage.local.data), /"password":"test"/);
   await send({ command: "disconnect" });
   const restarted = loadBackground({ local: chrome.storage.local.data });

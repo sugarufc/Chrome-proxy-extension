@@ -149,6 +149,9 @@
   "newProxy": {
     "message": "新しいプロキシ"
   },
+  "restoreLogin": {
+    "message": "以前のログイン情報に戻す"
+  },
   "forgetSelected": {
     "message": "現在の設定を削除"
   },

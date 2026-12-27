@@ -1,5 +1,14 @@
 # Release Notes
 
+## 4.4.1
+
+**Release date:** not released yet
+
+- **Reload:** keep using unchanged saved credentials while blocking a different account on a potentially cached endpoint. Expired session-only logins may require a browser restart.
+- **Recovery:** undo a login edit until the first successful non-local navigation. Retain the last working server across repeated failed switches.
+- **Upgrade:** import compatible 3.x profiles with their own passwords, one per protocol, host and port.
+- **Verification:** isolate failed navigations and wait for completed profile switches in the Chrome integration test. No new permissions or runtime dependencies.
+
 ## 4.4.0
 
 **Release date:** not released yet

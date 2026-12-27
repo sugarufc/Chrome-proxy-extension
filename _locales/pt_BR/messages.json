@@ -149,6 +149,9 @@
   "newProxy": {
     "message": "Novo proxy"
   },
+  "restoreLogin": {
+    "message": "Restaurar credenciais anteriores"
+  },
   "forgetSelected": {
     "message": "Excluir atual"
   },

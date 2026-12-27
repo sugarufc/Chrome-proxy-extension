@@ -149,6 +149,9 @@
   "newProxy": {
     "message": "Proxy baru"
   },
+  "restoreLogin": {
+    "message": "Pulihkan login sebelumnya"
+  },
   "forgetSelected": {
     "message": "Hapus yang ini"
   },

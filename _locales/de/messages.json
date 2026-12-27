@@ -149,6 +149,9 @@
   "newProxy": {
     "message": "Neuer Proxy"
   },
+  "restoreLogin": {
+    "message": "Vorherige Anmeldung wiederherstellen"
+  },
   "forgetSelected": {
     "message": "Diesen löschen"
   },

@@ -15,6 +15,7 @@
   const select = $("profileSelect");
   let profiles = [];
   let savedLabel = "";
+  let canRestoreLogin = false;
   let choosingRemoval = false;
   let masked = null;
   let visible = false;
@@ -43,6 +44,7 @@
     "proxyLabel",
     "formats",
     "saveNotice",
+    "restoreLogin",
     "forgetSelected",
     "forgetAll",
     "cancelForget",
@@ -161,6 +163,8 @@
     select.hidden = !profiles.length || (profiles.length === 1 && same);
     select.value = same ? profiles[0] || "" : "";
     $("footerLinks").hidden = !savedLabel || !same;
+    $("restoreLogin").hidden = !canRestoreLogin || !same;
+    $("restoreLogin").disabled = busy;
     switchButton.hidden = !accepted || !activeState || !draft || same;
     switchButton.disabled = busy;
   }
@@ -168,6 +172,7 @@
   function syncProfiles(status) {
     const ids = status.profiles;
     savedLabel = status.label;
+    canRestoreLogin = status.canRestoreLogin;
     if (ids.length === profiles.length && ids.every((id, i) => profiles[i] === id)) return;
     resetForget();
     profiles = ids;
@@ -232,7 +237,7 @@
     }
 
     // Never overwrite what the user is typing; fill the field on open and after a successful connect.
-    const replaceDraft = ["connect", "forget", "forgetSelected", "selectProxy"].includes(command);
+    const replaceDraft = ["connect", "forget", "forgetSelected", "selectProxy", "restoreLogin"].includes(command);
     if (!initialized || replaceDraft || (wasSaved && changed)) {
       displayDraft(savedInput, !savedInput || (command === "connect" && visible));
       initialized = true;
@@ -396,6 +401,7 @@
   });
 
   $("forgetSelected").addEventListener("click", () => run("forgetSelected", { id: savedLabel }));
+  $("restoreLogin").addEventListener("click", () => run("restoreLogin", { id: savedLabel }));
   $("forgetAll").addEventListener("click", () => run("forget"));
   $("cancelForget").addEventListener("click", () => {
     resetForget();

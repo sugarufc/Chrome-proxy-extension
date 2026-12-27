@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** December 26, 2026
+**Last updated:** December 27, 2026
 
 **Extension name:** Proxy Switcher
 
@@ -51,7 +51,8 @@ When you click the copy button, only the active proxy host is written to your cl
 ## Password storage behavior
 
 - Pasted credentials are visible during entry. Saved passwords and standalone tokens are masked when you reopen the popup, but anyone using this Chrome profile can reveal them
-- Pasting alone does not save. Applying a proxy saves its credentials without encryption, even if a later connection fails. Applying the same protocol, host and port replaces that profile’s login. Switching off does not delete data
+- Pasting alone does not save. Applying a proxy saves its credentials without encryption, even if a later connection fails. Switching off does not delete data
+- From 4.4.1, editing a saved login keeps one previous login for that profile locally without encryption until a successful non-local, uncached page load, undo or deletion. The backup can survive a browser restart
 - Do not use this extension on shared or untrusted devices
 - An enabled route is reapplied at startup. If its session login expired, re-enter credentials or turn the proxy off
 - **Forget saved data** lets you remove the current profile or all profiles, including credentials. Either action switches off the proxy
@@ -69,7 +70,7 @@ The extension makes no network requests of its own. It does not send test reques
 
 Chrome delivers top-level HTTP(S) navigation events to the extension. To show connection status, the extension checks the destination host locally to exclude bypasses and matches temporary request IDs with response or error codes. No visited URLs or browsing history are saved.
 
-During a switch, the extension may keep the previous working proxy and its login in memory to restore the connection if the new proxy fails. The recovery window lasts up to 25 seconds per switch. **Forget saved data** cancels recovery.
+The extension stores the last verified proxy address locally while enabled, so consecutive failed switches can return to it. Each switch has a recovery window of up to 25 seconds in worker memory. **Forget saved data** cancels recovery.
 
 ## Remote code
 
