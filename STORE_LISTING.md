@@ -130,21 +130,19 @@ This extension only configures Chrome to use the proxy you provide. It does not 
 
 ## Store graphics
 
-Before submitting 4.4.1, refresh the 4.3.1 screenshots to show the profile selector, automatic storage notice and updated disclaimer. Use only disposable test credentials.
+Use these [Chrome Web Store images](https://developer.chrome.com/docs/webstore/images) for 4.4.1. Upload the five English screenshots in order. The two text-free promotional tiles go in their own slots, not in the screenshot gallery. These files are separate from the extension ZIP.
 
-| Asset            | File                                               | Size     | Use in Chrome Web Store |
-| ---------------- | -------------------------------------------------- | -------- | ----------------------- |
-| Overview         | `store-assets/screenshot-1-overview-1280x800.png`  | 1280×800 | Screenshot #1           |
-| On               | `store-assets/screenshot-2-connected-1280x800.png` | 1280×800 | Screenshot #2           |
-| Disclaimer       | `store-assets/screenshot-disclaimer-1280x800.png`  | 1280×800 | Screenshot #3           |
-| Marquee promo    | `store-assets/promo-marquee-1400x560.png`          | 1400×560 | Marquee promo tile      |
-| Small promo tile | `store-assets/promo-small-440x280.png`             | 440×280  | Small promo tile        |
+| Store slot         | File                                                          | Size     | What it shows                                               |
+| ------------------ | ------------------------------------------------------------- | -------- | ----------------------------------------------------------- |
+| Screenshot #1      | [Connected](store-assets/screenshot-1-connected-1280x800.png) | 1280×800 | Active HTTPS proxy, saved profile selector and masked login |
+| Screenshot #2      | [Setup](store-assets/screenshot-2-setup-1280x800.png)         | 1280×800 | Single-line input and automatic storage notice              |
+| Screenshot #3      | [Switch](store-assets/screenshot-3-switch-1280x800.png)       | 1280×800 | Switching to a new proxy in dark mode                       |
+| Screenshot #4      | [Profiles](store-assets/screenshot-4-profiles-1280x800.png)   | 1280×800 | Delete the selected profile or all profiles                 |
+| Screenshot #5      | [First run](store-assets/screenshot-5-first-run-1280x800.png) | 1280×800 | First-use disclosure and acknowledgement                    |
+| Small promo tile   | [Small](store-assets/promo-small-440x280.png)                 | 440×280  | Switch and globe                                            |
+| Marquee promo tile | [Marquee](store-assets/promo-marquee-1400x560.png)            | 1400×560 | Wide switch and globe                                       |
 
-## Screenshot captions
-
-1. Overview — Paste your HTTP or HTTPS proxy and flip the switch.
-2. On — Check the active proxy and switch between saved servers.
-3. Before you continue — Review how the extension handles your login before first use.
+The popup captures use the packaged extension in an isolated Chrome profile. All `.test` endpoints are local fixtures. The visible `user:pass` example is illustrative. Map outlines: [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) (public domain).
 
 ## Prohibited marketing phrases
 
