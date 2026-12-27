@@ -12,9 +12,10 @@
   const revealButton = $("revealButton");
   const copyButton = $("copyButton");
   const { MASK } = ProxyShared;
-  const remember = $("rememberLogin");
-  let savedRemember = false;
-  let loginChoice = null;
+  const select = $("profileSelect");
+  let profiles = [];
+  let savedLabel = "";
+  let choosingRemoval = false;
   let masked = null;
   let visible = false;
   let copyTimer;
@@ -41,7 +42,10 @@
     "agree",
     "proxyLabel",
     "formats",
-    "remember",
+    "saveNotice",
+    "forgetSelected",
+    "forgetAll",
+    "cancelForget",
     "httpNotice",
   ]) {
     $(key).textContent = t(key);
@@ -50,6 +54,7 @@
   $("switchLabel").title = t("toggleCommand");
   $("incognitoNotice").textContent = t("privateNotice");
   switchButton.textContent = t("switchProxy");
+  tooltip(select, "savedProxies");
   tooltip(clearButton, "clear");
   tooltip(copyButton, "copy");
   resetForget();
@@ -59,7 +64,7 @@
     return masked && input.value === masked.display ? masked.raw : input.value;
   }
 
-  function displayDraft(raw, show = false) {
+  function displayDraft(raw, show = !raw) {
     visible = show;
     masked = null;
     let text = raw;
@@ -72,6 +77,8 @@
           const login = proxy.password ? encodeURIComponent(proxy.username) + ":" + MASK : MASK;
           text = proxy.scheme + "://" + login + "@" + proxy.host + ":" + proxy.port;
           masked = { display: text, raw };
+        } else {
+          visible = true;
         }
       } catch {
         // Keep incomplete drafts hidden until explicitly revealed.
@@ -139,21 +146,43 @@
 
   function syncInputActions() {
     const hasText = Boolean(input.value);
-    revealButton.hidden = !hasText || busy;
-    if (!hasText || (busy && visible)) displayDraft(draftValue());
+    if (!hasText) displayDraft("");
     clearButton.hidden = !hasText || busy;
-    input.className = hasText && !busy ? "has-clear" : "";
 
     const raw = draftValue();
     const proxy = hasText && parsedDraft(raw);
     const draft = proxy ? ProxyShared.formatProxyString(proxy) : raw.trim();
     const same = draft === savedInput;
-    $("loginOptions").hidden = !proxy?.username;
-    $("httpNotice").hidden = proxy?.scheme !== "http";
-    remember.checked = Boolean(proxy?.username && (loginChoice ?? (same && savedRemember)));
-    remember.disabled = busy;
+    revealButton.hidden = !hasText || busy || Boolean(proxy && !proxy.username);
+    input.className = clearButton.hidden ? "" : revealButton.hidden ? "has-clear" : "has-login";
+    $("saveNotice").hidden = !proxy?.username || same;
+    $("httpNotice").hidden = !proxy?.username || proxy.scheme !== "http";
+    $("formatHint").hidden = Boolean(proxy);
+    select.hidden = !profiles.length || (profiles.length === 1 && same);
+    select.value = same ? profiles[0] || "" : "";
+    $("footerLinks").hidden = !savedLabel || !same;
     switchButton.hidden = !accepted || !activeState || !draft || same;
     switchButton.disabled = busy;
+  }
+
+  function syncProfiles(status) {
+    const ids = status.profiles;
+    savedLabel = status.label;
+    if (ids.length === profiles.length && ids.every((id, i) => profiles[i] === id)) return;
+    resetForget();
+    profiles = ids;
+    const addresses = ids.map((id) => new URL(id));
+    const hosts = new Set();
+    const repeated = new Set();
+    for (const { hostname } of addresses) {
+      if (hosts.has(hostname)) repeated.add(hostname);
+      hosts.add(hostname);
+    }
+    const options = ids.map((id, i) => {
+      const { hostname } = addresses[i];
+      return new Option(repeated.has(hostname) ? id : hostname, id);
+    });
+    select.replaceChildren(...options, new Option(t("newProxy"), ""));
   }
 
   function syncControls() {
@@ -163,16 +192,17 @@
     toggle.disabled = busy || !accepted;
     $("acceptButton").disabled = busy || !$("disclaimerCheckbox").checked;
     forgetButton.disabled = busy;
+    select.disabled = busy;
     syncInputActions();
   }
 
-  function render(status, { syncInput = false } = {}) {
+  function render(status, command = "") {
     const wasSaved = draftValue() === savedInput && Boolean(savedInput);
     accepted = status.accepted;
     activeState = status.active;
     const changed = savedInput !== (status.input || "");
     savedInput = status.input || "";
-    savedRemember = Boolean(status.remember);
+    syncProfiles(status);
 
     $("disclaimerSection").hidden = accepted;
     $("mainSection").hidden = !accepted;
@@ -193,7 +223,7 @@
     showError(status.error);
 
     $("incognitoNotice").hidden = !status.incognitoNotice;
-    if (status.shortcut) {
+    if (status.shortcut && !choosingRemoval) {
       $("shortcutHint").textContent = status.shortcut;
       $("shortcutHint").title = t("shortcut");
       $("shortcutHint").hidden = false;
@@ -202,9 +232,9 @@
     }
 
     // Never overwrite what the user is typing; fill the field on open and after a successful connect.
-    if (!initialized || syncInput || (wasSaved && changed)) {
-      loginChoice = null;
-      displayDraft(status.input || "");
+    const replaceDraft = ["connect", "forget", "forgetSelected", "selectProxy"].includes(command);
+    if (!initialized || replaceDraft || (wasSaved && changed)) {
+      displayDraft(savedInput, !savedInput || (command === "connect" && visible));
       initialized = true;
     }
     syncControls();
@@ -215,13 +245,15 @@
       return;
     }
     busy = true;
+    resetForget();
     const oldStatus = $("statusText").textContent;
     const oldDot = $("statusDot").className;
     $("statusDot").className = "dot dot-busy";
     $("statusText").textContent = t("busy");
     syncControls();
     try {
-      render(await send(command, payload), { syncInput: command === "connect" || command === "forget" });
+      const status = await send(command, payload);
+      render(status, command);
     } catch (error) {
       if (error.status) {
         render(error.status);
@@ -232,7 +264,6 @@
       }
       showError(error.message);
     } finally {
-      if (command === "setRemember") loginChoice = null;
       busy = false;
       // The switch stays locked until the disclaimer is accepted.
       syncControls();
@@ -242,6 +273,12 @@
   function resetForget() {
     clearTimeout(confirmTimer);
     confirmTimer = null;
+    choosingRemoval = false;
+    forgetButton.hidden = false;
+    $("forgetSelected").hidden = true;
+    $("forgetAll").hidden = true;
+    $("cancelForget").hidden = true;
+    $("shortcutHint").hidden = !$("shortcutHint").textContent;
     forgetButton.textContent = t("forget");
     forgetButton.className = "link-button";
   }
@@ -253,18 +290,14 @@
 
   function applyToggle() {
     showError("");
-    if (toggle.checked) run("connect", { input: draftValue(), remember: remember.checked });
+    if (toggle.checked) run("connect", { input: draftValue() });
     else run("disconnect");
   }
 
-  remember.addEventListener("change", () => {
-    const proxy = parsedDraft(draftValue());
-    loginChoice = remember.checked;
-    if (proxy?.username && ProxyShared.formatProxyString(proxy) === savedInput) {
-      run("setRemember", { input: savedInput, remember: remember.checked });
-      return;
-    }
-    syncInputActions();
+  select.addEventListener("change", () => {
+    if (busy) return;
+    if (!select.value) clearDraft();
+    else run("selectProxy", { id: select.value });
   });
   toggle.addEventListener("change", applyToggle);
   input.addEventListener("paste", (event) => {
@@ -282,8 +315,8 @@
       (input.selectionStart === 0 && input.selectionEnd === input.value.length)
     ) {
       event.preventDefault();
-      loginChoice = null;
-      displayDraft(value);
+      resetForget();
+      displayDraft(value, true);
       showError("");
       syncInputActions();
     }
@@ -293,7 +326,8 @@
     if (!masked) return;
     if (input.selectionStart === 0 && input.selectionEnd === input.value.length) {
       masked = null;
-      input.type = "password";
+      visible = true;
+      input.type = "text";
     } else {
       event.preventDefault();
       showError(t("editMasked"));
@@ -304,7 +338,7 @@
   });
   input.addEventListener("input", () => {
     masked = null;
-    loginChoice = null;
+    resetForget();
     if (!visible) input.type = "password";
     showError("");
     syncInputActions();
@@ -317,23 +351,24 @@
     }
   });
 
-  clearButton.addEventListener("click", () => {
+  function clearDraft() {
     if (busy) {
       return;
     }
-    loginChoice = null;
+    resetForget();
     displayDraft("");
     showError("");
     syncInputActions();
     input.focus();
-  });
+  }
+  clearButton.addEventListener("click", clearDraft);
 
   switchButton.addEventListener("click", () => {
     if (busy) {
       return;
     }
     showError("");
-    run("connect", { input: draftValue(), remember: remember.checked });
+    run("connect", { input: draftValue() });
   });
 
   forgetButton.addEventListener("click", async () => {
@@ -341,23 +376,36 @@
       return;
     }
     if (!confirmTimer) {
+      if (profiles.length > 1) {
+        choosingRemoval = true;
+        forgetButton.hidden = true;
+        $("shortcutHint").hidden = true;
+        $("forgetSelected").hidden = false;
+        $("forgetAll").hidden = false;
+        $("cancelForget").hidden = false;
+        $("cancelForget").focus();
+        return;
+      }
       forgetButton.textContent = t("confirm");
       forgetButton.className = "link-button link-danger";
       confirmTimer = setTimeout(resetForget, CONFIRM_TIMEOUT_MS);
       return;
     }
 
+    await run("forgetSelected", { id: savedLabel });
+  });
+
+  $("forgetSelected").addEventListener("click", () => run("forgetSelected", { id: savedLabel }));
+  $("forgetAll").addEventListener("click", () => run("forget"));
+  $("cancelForget").addEventListener("click", () => {
     resetForget();
-    displayDraft("");
-    await run("forget");
-    syncControls();
+    forgetButton.focus();
   });
 
   // Don't leave a revealed password in a second popup after Forget.
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName && areaName !== "local") return;
     if (changes.proxy && !changes.proxy.newValue) {
-      loginChoice = null;
       displayDraft("");
       savedInput = "";
     }

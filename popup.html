@@ -49,15 +49,19 @@
         </div>
 
         <div class="field">
-          <label id="proxyLabel" for="proxyInput"></label>
+          <div class="field-heading">
+            <label id="proxyLabel" for="proxyInput"></label>
+            <select id="profileSelect" hidden></select>
+          </div>
           <div class="input-row">
             <div class="input-wrap">
               <input
                 id="proxyInput"
-                type="password"
+                type="text"
                 spellcheck="false"
                 autocomplete="off"
-                aria-describedby="formatHint errorMessage"
+                autocapitalize="off"
+                aria-describedby="formatHint saveNotice httpNotice errorMessage"
                 placeholder="http://user:pass@host:port"
               />
               <button id="revealButton" class="tool clear-button" type="button" hidden>
@@ -86,7 +90,6 @@
                 </svg>
               </button>
             </div>
-            <button id="switchButton" class="button button-switch" type="button" hidden></button>
           </div>
           <p class="helper-text" id="formatHint">
             <span id="formats"></span> · <code>user:pass@host:port</code> · <code>host:port</code> ·
@@ -94,17 +97,16 @@
           </p>
         </div>
 
-        <div id="loginOptions" class="login-options" hidden>
-          <label class="checkbox-row">
-            <input id="rememberLogin" type="checkbox" />
-            <span id="remember"></span>
-          </label>
-          <p id="httpNotice" class="incognito-notice" hidden></p>
-        </div>
+        <p id="saveNotice" class="incognito-notice" hidden></p>
+        <button id="switchButton" class="button button-primary" type="button" hidden></button>
+        <p id="httpNotice" class="incognito-notice" hidden></p>
         <p id="incognitoNotice" class="incognito-notice" hidden></p>
 
-        <div class="footer-links">
+        <div class="footer-links" id="footerLinks" hidden>
           <button id="forgetButton" class="link-button" type="button"></button>
+          <button id="cancelForget" class="link-button" type="button" hidden></button>
+          <button id="forgetSelected" class="link-button link-danger" type="button" hidden></button>
+          <button id="forgetAll" class="link-button link-danger" type="button" hidden></button>
           <span id="shortcutHint" class="shortcut-hint" hidden></span>
         </div>
       </section>

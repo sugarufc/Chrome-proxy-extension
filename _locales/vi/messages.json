@@ -18,7 +18,7 @@
     "message": "Tiện ích chỉ thiết lập proxy của bạn trong Chrome. Tiện ích không cung cấp máy chủ, VPN, tính ẩn danh hoặc quyền truy cập dịch vụ bị hạn chế. Hãy tuân thủ pháp luật, điều khoản trang web và quy định của nhà cung cấp."
   },
   "storage": {
-    "message": "Thông tin đăng nhập mới chỉ dùng trong phiên này trừ khi bạn lưu không mã hóa trong Chrome. Xóa dữ liệu sẽ xóa bản sao của tiện ích. Thoát hẳn Chrome để xóa bộ nhớ đệm."
+    "message": "Khi kết nối, địa chỉ và thông tin đăng nhập được lưu trên thiết bị này mà không mã hóa. Mật khẩu sẽ hiển thị khi dán. Xóa dữ liệu sẽ xóa bản sao của tiện ích. Thoát hẳn Chrome để xóa bộ nhớ đệm."
   },
   "agree": {
     "message": "Tôi đã hiểu"
@@ -140,8 +140,23 @@
   "editMasked": {
     "message": "Hiện mật khẩu để sửa hoặc dán proxy mới."
   },
-  "remember": {
-    "message": "Lưu thông tin đăng nhập không mã hóa"
+  "saveNotice": {
+    "message": "Khi kết nối, thông tin đăng nhập sẽ được lưu trên thiết bị này mà không mã hóa."
+  },
+  "savedProxies": {
+    "message": "Proxy đã lưu"
+  },
+  "newProxy": {
+    "message": "Proxy mới"
+  },
+  "forgetSelected": {
+    "message": "Xóa proxy này"
+  },
+  "forgetAll": {
+    "message": "Xóa tất cả"
+  },
+  "cancelForget": {
+    "message": "Hủy"
   },
   "httpNotice": {
     "message": "HTTP không mã hóa kết nối đến proxy. Hãy dùng HTTPS nếu có."

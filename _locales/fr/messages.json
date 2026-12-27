@@ -18,7 +18,7 @@
     "message": "Cette extension configure votre proxy dans Chrome. Elle ne fournit ni serveur, ni VPN, ni anonymat, ni accès aux services restreints. Respectez les lois et les règles des sites et du fournisseur."
   },
   "storage": {
-    "message": "Les nouveaux identifiants ne durent qu’une session sauf si vous les enregistrez en clair dans Chrome. La suppression efface la copie de l’extension. Quittez Chrome pour vider son cache."
+    "message": "À la connexion, l’adresse et les identifiants sont enregistrés en clair sur cet appareil. Le mot de passe collé est visible. La suppression efface la copie de l’extension. Quittez Chrome pour vider le cache."
   },
   "agree": {
     "message": "J’ai compris"
@@ -140,8 +140,23 @@
   "editMasked": {
     "message": "Affichez le mot de passe pour le modifier ou collez un autre proxy."
   },
-  "remember": {
-    "message": "Enregistrer les identifiants sans chiffrement"
+  "saveNotice": {
+    "message": "À la connexion, les identifiants seront enregistrés en clair sur cet appareil."
+  },
+  "savedProxies": {
+    "message": "Proxys enregistrés"
+  },
+  "newProxy": {
+    "message": "Nouveau proxy"
+  },
+  "forgetSelected": {
+    "message": "Supprimer ce proxy"
+  },
+  "forgetAll": {
+    "message": "Tout supprimer"
+  },
+  "cancelForget": {
+    "message": "Annuler"
   },
   "httpNotice": {
     "message": "HTTP ne chiffre pas la connexion au proxy. Préférez HTTPS si possible."

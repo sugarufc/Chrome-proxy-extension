@@ -62,47 +62,48 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
 });
 
-// A session login is linked to exactly one saved endpoint, never to the next draft.
-async function readState() {
-  const state = await local.get(["active", "proxy", "disclaimerAccepted", "lastError", "health", "regularOnly"]);
-  const key = state.proxy?.sessionKey;
-  state.remember = Boolean(state.proxy?.username && !key);
-  if (key) {
-    const login = (await withTimeout(chrome.storage.session.get(key), 2000))[key];
-    if (login) state.proxy = { ...state.proxy, ...login };
-    else state.missing = true;
-  }
+// Keep inactive credentials out of the webRequest path. The current proxy is
+// already a complete profile in 4.x; never duplicate it in the saved list.
+async function readState(includeProfiles = false) {
+  const keys = ["active", "proxy", "disclaimerAccepted", "lastError", "health", "regularOnly"];
+  if (includeProfiles) keys.push("otherProxies");
+  const state = await local.get(keys);
+  // Updating clears 4.3's session-only credentials. Don't promote them to disk
+  // or silently connect to the same server without authentication.
+  state.missing = Boolean(state.proxy?.sessionKey);
   return state;
 }
 
-async function saveProxy(proxy, remember, changes = {}) {
-  const { scheme, host, port, username, password } = proxy;
-  let record = { scheme, host, port, username, password };
-  if (username && !remember) {
-    const sessionKey = "login:" + crypto.randomUUID();
-    await withTimeout(chrome.storage.session.set({ [sessionKey]: { username, password } }));
-    record = { scheme, host, port, sessionKey };
-  }
-  try {
-    await local.set({ proxy: record, ...changes });
-  } catch (error) {
-    if (record.sessionKey) await withTimeout(chrome.storage.session.remove(record.sessionKey));
-    throw error;
-  }
+function savedProxies(state) {
+  const others = state.otherProxies || [];
+  return state.proxy && !state.missing ? [state.proxy, ...others] : others;
 }
 
-async function removeSessionLogin(proxy) {
-  if (proxy?.sessionKey) await withTimeout(chrome.storage.session.remove(proxy.sessionKey));
+function saveProxy(state, proxy, changes) {
+  const id = proxyLabel(proxy);
+  const otherProxies = savedProxies(state).filter((item) => proxyLabel(item) !== id);
+  return local.set({ proxy, otherProxies, ...changes });
 }
 
-async function changeLoginStorage(message) {
-  const { proxy, remember } = await readState();
-  // A stale popup cannot change the storage choice for a different login.
-  if (!proxy?.username || formatProxyString(proxy) !== message.input) throw new Error(t("invalid"));
-  const persist = message.remember === true;
-  if (persist === remember) return;
-  await saveProxy(proxy, persist);
-  await removeSessionLogin(proxy);
+async function selectProxy({ id }) {
+  const state = await readState(true);
+  if (!state.disclaimerAccepted) throw new Error(t("disclaimer"));
+  const proxy = savedProxies(state).find((item) => proxyLabel(item) === id);
+  if (!proxy) throw new Error(t("invalid"));
+  if (proxy === state.proxy) return;
+  if (state.active) await connectProxy(proxy);
+  else await saveProxy(state, proxy, { lastError: "" });
+}
+
+async function forgetSelected({ id }) {
+  const state = await readState(true);
+  if (!id || id !== proxyLabel(state.proxy)) throw new Error(t("invalid"));
+  await turnOff();
+  if (!state.otherProxies?.length) return forgetLogins();
+  const [proxy, ...otherProxies] = state.otherProxies;
+  await local.set({ proxy, otherProxies });
+  // Keep the hashed endpoint guard until Chrome drops its own auth cache.
+  await withTimeout(chrome.storage.session.remove(CACHE_PREFIX + (await digest(id))));
 }
 
 function readAuth() {
@@ -124,7 +125,7 @@ async function digest(text) {
 }
 
 const CACHE_PREFIX = "authEndpoint:";
-async function checkLogin(proxy, remember = false) {
+async function checkLogin(proxy, recordAttempt = false) {
   const key = CACHE_PREFIX + (await digest(proxyLabel(proxy)));
   const [session, disk] = await Promise.all([withTimeout(chrome.storage.session.get(key), 2000), local.get(key)]);
   const previous = session[key];
@@ -134,7 +135,7 @@ async function checkLogin(proxy, remember = false) {
   } else if (disk[key]) {
     // Reloading the extension clears session storage but not Chrome's HTTP auth cache.
     throw new Error(CACHE_WARNING);
-  } else if (remember) {
+  } else if (recordAttempt) {
     const salt = crypto.randomUUID();
     await local.set({ [key]: true });
     await withTimeout(
@@ -230,8 +231,7 @@ function watchSwitch(previous) {
 }
 
 async function rollbackSwitch() {
-  const { proxy, remember } = pendingSwitch.previous;
-  await connectProxy(proxy, remember, true);
+  await connectProxy(pendingSwitch.previous, true);
 }
 
 function proxyLabel(proxy) {
@@ -385,16 +385,17 @@ async function turnOff(error = "") {
   }
 }
 
-async function connectProxy(proxy, remember = false, restoring = false) {
+async function connectProxy(proxy, restoring = false) {
   await checkLogin(proxy);
-  const previous = await readState();
-  const fallback = previous.active && previous.health === "ok" ? previous : pendingSwitch?.previous;
+  const previous = await readState(true);
+  const fallback =
+    previous.active && previous.health === "ok" && !previous.missing ? previous.proxy : pendingSwitch?.previous;
   const notice = restoring ? RESTORED_MESSAGE : "";
   changing = true;
   resetRoute();
   try {
     const regularOnly = await applyProxy(proxy, Boolean(previous.regularOnly));
-    await saveProxy(proxy, remember, { active: true, regularOnly, health: "pending", lastError: notice });
+    await saveProxy(previous, proxy, { active: true, regularOnly, health: "pending", lastError: notice });
   } catch (error) {
     deadline = Math.max(deadline, Date.now() + 3000);
     if (previous.active && previous.proxy) {
@@ -415,10 +416,9 @@ async function connectProxy(proxy, remember = false, restoring = false) {
     changing = false;
     invalidateAuth();
   }
-  if (!restoring && fallback && proxyLabel(fallback.proxy) !== proxyLabel(proxy)) watchSwitch(fallback);
+  if (!restoring && fallback && proxyLabel(fallback) !== proxyLabel(proxy)) watchSwitch(fallback);
   monitoring = true;
   setIcon(true, notice, proxyLabel(proxy));
-  await removeSessionLogin(previous.proxy);
 }
 
 function matchesProxy(settings, proxy) {
@@ -435,7 +435,7 @@ function matchesProxy(settings, proxy) {
 
 async function getStatus(opened = false, verify = false) {
   const [state, incognitoAllowed, shortcut] = await Promise.all([
-    readState(),
+    readState(true),
     withTimeout(hasIncognitoAccess(), 1000).catch(() => false),
     (shortcutLabel ??= withTimeout(getShortcutLabel(), 1000).catch(() => "")),
   ]);
@@ -473,7 +473,7 @@ async function getStatus(opened = false, verify = false) {
     active,
     label,
     input: state.missing ? "" : formatProxyString(state.proxy),
-    remember: state.remember,
+    profiles: savedProxies(state).map(proxyLabel),
     health: active ? state.health || "pending" : "off",
     error,
     incognitoNotice: Boolean(active && (state.proxy?.username || state.missing) && !incognitoAllowed),
@@ -561,7 +561,7 @@ async function blockLogin(proxy, message) {
 }
 
 async function toggleFromShortcut() {
-  const { disclaimerAccepted, active, proxy, missing, remember } = await readState();
+  const { disclaimerAccepted, active, proxy, missing } = await readState();
   if (active) {
     await turnOff();
     return;
@@ -578,7 +578,7 @@ async function toggleFromShortcut() {
   }
 
   try {
-    await connectProxy(proxy, remember);
+    await connectProxy(proxy);
   } catch (error) {
     setIcon(false, error.message);
   }
@@ -682,13 +682,14 @@ const COMMANDS = {
     shortcutLabel = undefined;
   },
   acceptDisclaimer: () => local.set({ disclaimerAccepted: true }),
-  setRemember: changeLoginStorage,
+  selectProxy,
+  forgetSelected,
   connect: async (message) => {
     const { disclaimerAccepted } = await local.get("disclaimerAccepted");
     if (!disclaimerAccepted) {
       throw new Error(t("disclaimer"));
     }
-    await connectProxy(parseProxyInput(message.input), message.remember === true);
+    await connectProxy(parseProxyInput(message.input));
   },
   disconnect: () => turnOff(),
   forget: async () => {

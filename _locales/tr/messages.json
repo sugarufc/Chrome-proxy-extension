@@ -18,7 +18,7 @@
     "message": "Uzantı Chrome’da kendi proxy’nizi ayarlar. Sunucu, VPN, anonimlik veya kısıtlı hizmetlere erişim sağlamaz. Yasalara, sitelerin ve sağlayıcınızın kurallarına uyun."
   },
   "storage": {
-    "message": "Yeni giriş bilgileri Chrome’da şifrelenmeden kaydedilmediği sürece oturum sonunda silinir. Verileri silmek uzantıdaki kopyayı kaldırır. Önbelleği temizlemek için Chrome’u tamamen kapatın."
+    "message": "Bağlandığınızda adres ve giriş bilgileri bu cihaza şifrelenmeden kaydedilir. Yapıştırılan şifre görünür. Verileri silmek uzantıdaki kopyayı kaldırır. Önbelleği temizlemek için Chrome’u tamamen kapatın."
   },
   "agree": {
     "message": "Anladım"
@@ -140,8 +140,23 @@
   "editMasked": {
     "message": "Düzenlemek için parolayı gösterin veya yeni proxy yapıştırın."
   },
-  "remember": {
-    "message": "Giriş bilgilerini şifrelemeden kaydet"
+  "saveNotice": {
+    "message": "Bağlandığınızda giriş bilgileri bu cihaza şifrelenmeden kaydedilir."
+  },
+  "savedProxies": {
+    "message": "Kayıtlı proxy sunucuları"
+  },
+  "newProxy": {
+    "message": "Yeni proxy"
+  },
+  "forgetSelected": {
+    "message": "Geçerli olanı sil"
+  },
+  "forgetAll": {
+    "message": "Tümünü sil"
+  },
+  "cancelForget": {
+    "message": "İptal"
   },
   "httpNotice": {
     "message": "HTTP, proxy bağlantısını şifrelemez. Mümkünse HTTPS kullanın."

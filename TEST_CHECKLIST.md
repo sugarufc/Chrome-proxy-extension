@@ -9,7 +9,7 @@ Use this checklist before submitting to the Chrome Web Store.
 
 ## Proxy input
 
-- [ ] The eye reveals a masked password or standalone token. Reopening the popup hides it again.
+- [ ] Pasted credentials remain visible through blur and connect. The eye hides or reveals them. Reopening the popup masks passwords and standalone tokens.
 - [ ] Replacing a masked value works. Pasting a mask or multiple lines cannot submit credentials.
 - [ ] The copy button copies only the active host, even while drafting a different proxy.
 - [ ] Check light and dark themes, long proxy names and localized errors at the 380 px popup width.
@@ -45,15 +45,17 @@ Use this checklist before submitting to the Chrome Web Store.
 - [ ] `Alt+Shift+P` turns the proxy on, and off again (or opens the popup if no proxy is saved)
 - [ ] The toolbar icon clearly distinguishes gray off vs color+green-badge on states, including after the shortcut
 - [ ] After restart, an enabled open proxy or one with a saved login reconnects automatically.
-- [ ] A session-only login expires after a full restart. The route stays configured, an error requests a fresh login, and the shortcut can turn it off.
+- [ ] On upgrade from a 4.3.1/4.3.2 session-only login, the route stays configured, an error requests a fresh login, and the shortcut can turn it off. Re-entering the login saves it across restarts.
 - [ ] After a browser restart with the proxy off, it stays off
 - [ ] Updating from 3.x keeps the proxy that was in use
 
 ## Data
 
-- [ ] The proxy survives closing and reopening the popup. New credentials default to session-only. HTTP credentials show a transport warning; HTTPS credentials do not.
-- [ ] Verify login and password are absent from local storage until the checkbox is enabled. Change the checkbox for the saved login while on and off; the route must not change.
-- [ ] A proxy imported from an older version retains the existing saved credentials. Unchecking the option moves them to session storage.
+- [ ] Pasting alone does not save. Connecting saves the login automatically without a checkbox. HTTP credentials show a transport warning; HTTPS credentials do not.
+- [ ] Apply two addresses, switch between them while on, then while off. Only an enabled route switches immediately. Reopening retains the selection. The shortcut uses that selection.
+- [ ] Same host on two ports: distinguish the addresses without exposing either login in the selector. Reapplying one endpoint must not duplicate it.
+- [ ] A saved proxy imported from 4.x keeps its credentials. Removing the current profile disconnects and leaves the other one available but off. Cancel does not change anything.
+- [ ] Delete all profiles, reopen Chrome and check that none are restored. Confirm only the active credentials were ever used during profile switching.
 - [ ] **Forget saved data** (two clicks) removes the saved proxy and password without forcing the disclaimer again
 - [ ] After Forget, no login fingerprints remain in session storage. Only disclaimer acceptance and hashed server markers remain. Reuse is blocked even after clicking Reload in chrome://extensions, until a full browser restart.
 - [ ] No credentials in the console

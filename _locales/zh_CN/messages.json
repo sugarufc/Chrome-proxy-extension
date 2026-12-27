@@ -18,7 +18,7 @@
     "message": "本扩展仅在 Chrome 中配置你提供的代理，不提供服务器、VPN、匿名服务或访问受限服务的途径。请遵守相关法律、网站条款和代理服务商的规定。"
   },
   "storage": {
-    "message": "新的登录信息仅在本次会话中有效，除非你选择在 Chrome 中以明文保存。删除数据会移除扩展中的副本。要清除登录缓存，请完全退出 Chrome。"
+    "message": "连接时，地址和登录信息会以明文保存在此设备上。粘贴的密码会直接显示。删除数据会移除扩展中的副本。要清除登录缓存，请完全退出 Chrome。"
   },
   "agree": {
     "message": "我已了解"
@@ -140,8 +140,23 @@
   "editMasked": {
     "message": "请先显示密码再编辑，或粘贴新代理。"
   },
-  "remember": {
-    "message": "在此设备上明文保存登录信息"
+  "saveNotice": {
+    "message": "连接后，登录信息将以明文保存在此设备上。"
+  },
+  "savedProxies": {
+    "message": "已保存的代理"
+  },
+  "newProxy": {
+    "message": "新代理"
+  },
+  "forgetSelected": {
+    "message": "删除当前代理"
+  },
+  "forgetAll": {
+    "message": "全部删除"
+  },
+  "cancelForget": {
+    "message": "取消"
   },
   "httpNotice": {
     "message": "HTTP 不会加密与代理的连接。如支持，请使用 HTTPS。"

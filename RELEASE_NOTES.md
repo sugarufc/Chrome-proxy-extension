@@ -1,5 +1,13 @@
 # Release Notes
 
+## 4.4.0
+
+**Release date:** not released yet
+
+- **Profiles:** paste a proxy and turn it on to save it. Choose a previous server from the dropdown. When off, choosing a profile does not connect. Remove the current profile or all saved data from the footer.
+- **Privacy change:** credentials are visible when pasted and automatically stored without encryption in this Chrome profile when applied. Saved credentials are masked when reopened. Do not use on shared devices. No new permissions.
+- **Upgrade:** saved logins carry over. Re-enter any expired session-only login from 4.3.1 or 4.3.2 once.
+
 ## 4.3.2
 
 **Release date:** not released yet

@@ -2,7 +2,7 @@
 
 [Open all 12 localized listings](STORE_LOCALIZATIONS.md) · [English](STORE_LOCALIZATIONS.md#en) · [Русский](STORE_LOCALIZATIONS.md#ru)
 
-Submitted for review with version 4.3.2 of the [existing store item](https://chromewebstore.google.com/detail/proxy-switcher/mjcbfggiiolljhafinffnemnnobebpcc). Submission does not imply publication.
+Draft for version 4.4.0 of the [existing store item](https://chromewebstore.google.com/detail/proxy-switcher/mjcbfggiiolljhafinffnemnnobebpcc). Update all descriptions, the storage justification and the published policy together before submission.
 
 ## Positioning
 
@@ -16,7 +16,7 @@ Public Chrome Web Store listings, reviewed 2026-12-22. These are advertised capa
 | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | [Proxy Switcher](https://chromewebstore.google.com/detail/proxy-switcher/iejkjpdckomcjdhmkemlfdapjodcpgih?hl=en-GB)                      | Same base name, multiple toolbar modes and PAC     | Keep the name but add the supported protocols so users can distinguish the two.            |
 | [Proxy Switcher and Manager](https://chromewebstore.google.com/detail/proxy-switcher-and-manage/onnfghpihccifgojkpnnncpagjcdbjod?hl=en)  | Profiles, multiple modes and troubleshooting       | Avoid “manager”: this version takes one address at a time.                                 |
-| [Proxy SwitchyOmega 3 (ZeroOmega)](https://chromewebstore.google.com/detail/proxy-switchyomega-3-zero/pfnededegaaopdmhkdmcofjmoldfiped)  | Multiple proxies and settings sync                 | Describe replacing the active address instead of switching saved profiles.                 |
+| [Proxy SwitchyOmega 3 (ZeroOmega)](https://chromewebstore.google.com/detail/proxy-switchyomega-3-zero/pfnededegaaopdmhkdmcofjmoldfiped)  | Multiple proxies and settings sync                 | Describe local profile switching without implying cloud sync.                              |
 | [Proxy Helper](https://chromewebstore.google.com/detail/proxy-helper/mnloefcpaepkpmhaoipjkpikbnkmbnic?hl=en)                             | Chrome-specific settings, authentication and rules | Explain that system settings stay unchanged, without implying per-site routing.            |
 | [Oxylabs Proxy Extension](https://chromewebstore.google.com/detail/oxylabs-proxy-extension/infajoaodhhdogakhloedbppcbeajhoo)             | One-click connection with multiple providers       | Pair the toggle with a concrete setup example. Mention that users supply their own server. |
 | [Auth Proxy - Quick Proxy Switcher](https://chromewebstore.google.com/detail/auth-proxy-quick-proxy-sw/bbdfmfeihaojkfpccdokgjkaifkhflei) | Login support, proxy lists and IP detection        | Make optional authentication visible in the short description. Do not promise IP checks.   |
@@ -42,7 +42,7 @@ Prioritize people who need to turn an existing proxy on or off. Next, cover the 
 | [ko](STORE_LOCALIZATIONS.md#ko)       | 프록시 전환          | HTTP 프록시 · HTTPS 프록시 · Chrome 프록시 설정 · 아이디와 비밀번호로 프록시 인증                   |
 | [zh_CN](STORE_LOCALIZATIONS.md#zh_cn) | 代理切换             | HTTP 代理 · HTTPS 代理 · Chrome 代理设置 · 用户名密码认证                                           |
 
-Exclude queries for free servers, VPNs, unblocking, anonymity, SOCKS, rotation and profile management. They describe a different product. Do not insert competitor names or lists of keywords into the public copy. Google considers listing metadata in [store search](https://developer.chrome.com/docs/webstore/discovery/) and prohibits [keyword spam](https://developer.chrome.com/docs/webstore/program-policies/listing-requirements). Neither position nor traffic is guaranteed.
+Exclude queries for free servers, VPNs, unblocking, anonymity, SOCKS and rotation. They describe a different product. Do not insert competitor names or lists of keywords into the public copy. Google considers listing metadata in [store search](https://developer.chrome.com/docs/webstore/discovery/) and prohibits [keyword spam](https://developer.chrome.com/docs/webstore/program-policies/listing-requirements). Neither position nor traffic is guaranteed.
 
 ## Updating the listing
 
@@ -67,7 +67,7 @@ Required to apply and clear the user's proxy configuration in Chrome.
 
 ### storage
 
-Required to save proxy settings and locally stored credentials/preferences on the user's device.
+Required to switch between local profiles and restore the active connection across browser restarts. Applying a proxy automatically saves its address and credentials without encryption on the device. Users can delete the current profile or all profiles. Status, disclaimer acceptance and cache protection markers are also stored locally.
 
 ### webRequest
 
@@ -99,7 +99,7 @@ Use these notes to review the dashboard disclosures against the published policy
 - proxy scheme
 - proxy host
 - proxy port
-- proxy username and password (session-only by default, optionally persisted locally without encryption)
+- proxy usernames and passwords (automatically persisted locally without encryption for applied profiles)
 - connection status, error messages and disclaimer acceptance
 - local hashed endpoint markers until browser startup and session-only salted login fingerprints to detect cached login conflicts
 
@@ -130,7 +130,7 @@ This extension only configures Chrome to use the proxy you provide. It does not 
 
 ## Store graphics
 
-The screenshots show the English 4.3.1 popup. The connected example uses a local HTTPS test proxy and disposable credentials. No real account is shown.
+Before submitting 4.4.0, refresh the 4.3.1 screenshots to show the profile selector, automatic storage notice and updated disclaimer. Use only disposable test credentials.
 
 | Asset            | File                                               | Size     | Use in Chrome Web Store |
 | ---------------- | -------------------------------------------------- | -------- | ----------------------- |
@@ -143,7 +143,7 @@ The screenshots show the English 4.3.1 popup. The connected example uses a local
 ## Screenshot captions
 
 1. Overview — Paste your HTTP or HTTPS proxy and flip the switch.
-2. On — Check the active proxy and choose whether to save the login, in light or dark mode.
+2. On — Check the active proxy and switch between saved servers.
 3. Before you continue — Review how the extension handles your login before first use.
 
 ## Prohibited marketing phrases

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** December 22, 2026
+**Last updated:** December 26, 2026
 
 **Extension name:** Proxy Switcher
 
@@ -8,7 +8,7 @@
 
 The developer does not collect, sell or share your proxy settings, credentials or browsing activity.
 
-Proxy Switcher stores settings and credentials only on your device. Starting with version 4.3.1, new logins stay in memory by default. Versions 4.2.x and 4.3.0 saved logins in the Chrome profile without encryption. Updating does not automatically remove those saved logins.
+From version 4.4.0, applying a proxy automatically saves its address and login on this device without encryption. In 4.3.1 and 4.3.2, new logins were session-only unless explicitly saved. Versions 4.2.x and 4.3.0 saved logins locally without encryption. Updates do not remove previously saved logins.
 
 The extension supplies credentials to Chrome only for the configured proxy, never in response to website login prompts. Chrome may reuse cached credentials for that proxy.
 
@@ -36,25 +36,25 @@ We do not collect:
 
 The extension may store the following locally in Chrome extension storage on your device:
 
-- proxy type, host, port, and a random identifier for a session login when applicable
-- username and password (including tokens) in `chrome.storage.session` by default, or in `chrome.storage.local` if saved
+- proxy type, host and port for each saved profile and the current selection
+- username and password (including tokens) for each applied proxy in `chrome.storage.local` as of version 4.4.0
 - connection state and local error messages required for the extension to function
 - a disclaimer acceptance flag
 - salted login fingerprints in session memory and hashed proxy endpoints in local storage to detect possible reuse of cached credentials
 
 This information is not transmitted to the developer.
 
-The endpoint is stored in `chrome.storage.local`. Reloading, updating or disabling the extension or quitting Chrome ends the session. HTTP does not encrypt the connection to the proxy; use an HTTPS proxy if available.
+Saved profiles survive browser restarts. Session-only credentials from versions 4.3.1 and 4.3.2 expire on update and must be entered again if needed. HTTP does not encrypt the connection to the proxy; use an HTTPS proxy if available.
 
 When you click the copy button, only the active proxy host is written to your clipboard.
 
 ## Password storage behavior
 
-- Choose Save login on this device to retain the username and password across restarts. On a saved proxy the choice takes effect immediately; on a draft it applies when you connect
-- The extension does not encrypt persisted logins. Existing saved logins remain saved until you uncheck the option, replace them, or use Forget
+- Pasted credentials are visible during entry. Saved passwords and standalone tokens are masked when you reopen the popup, but anyone using this Chrome profile can reveal them
+- Pasting alone does not save. Applying a proxy saves its credentials without encryption, even if a later connection fails. Applying the same protocol, host and port replaces that profile’s login. Switching off does not delete data
 - Do not use this extension on shared or untrusted devices
 - An enabled route is reapplied at startup. If its session login expired, re-enter credentials or turn the proxy off
-- **Forget saved data** removes the stored proxy, password, and error state at any time
+- **Forget saved data** lets you remove the current profile or all profiles, including credentials. Either action switches off the proxy
 - For authenticated proxies, Incognito tabs use the proxy only when you enable **Allow in Incognito** in Chrome's extension settings
 
 ## Data sharing
@@ -99,7 +99,7 @@ You are responsible for:
 
 You can remove locally stored proxy settings and credentials at any time using **Forget saved data** in the extension popup.
 
-In 4.3.1, this also removes session logins and login fingerprints. It preserves disclaimer acceptance and a hash of each authentication endpoint (scheme, host and port, not the login) in local storage. These markers survive an extension reload and are cleared at the next browser startup.
+Deleting a profile removes its login fingerprint. Deleting all profiles also clears session data. Disclaimer acceptance and hashed authentication endpoints (scheme, host and port, not the login) remain locally. Endpoint markers survive extension reloads and are cleared at the next browser startup.
 
 The extension cannot clear Chrome's own proxy login cache. Fully quit and reopen Chrome before changing accounts on the same server.
 

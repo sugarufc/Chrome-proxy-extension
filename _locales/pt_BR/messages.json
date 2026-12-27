@@ -18,7 +18,7 @@
     "message": "A extensão configura seu proxy no Chrome. Não oferece servidores, VPN, anonimato ou acesso a serviços restritos. Respeite as leis e as regras dos sites e do provedor."
   },
   "storage": {
-    "message": "Novas credenciais duram uma sessão, a menos que sejam salvas sem criptografia no Chrome. Excluir remove a cópia da extensão. Feche totalmente o Chrome para limpar o cache."
+    "message": "Ao conectar, o endereço e os dados de acesso são salvos sem criptografia neste dispositivo. A senha colada fica visível. Excluir dados remove a cópia da extensão. Feche o Chrome por completo para limpar o cache."
   },
   "agree": {
     "message": "Entendi"
@@ -140,8 +140,23 @@
   "editMasked": {
     "message": "Mostre a senha para editar ou cole outro proxy."
   },
-  "remember": {
-    "message": "Salvar credenciais sem criptografia"
+  "saveNotice": {
+    "message": "Ao conectar, os dados de acesso serão salvos sem criptografia neste dispositivo."
+  },
+  "savedProxies": {
+    "message": "Proxies salvos"
+  },
+  "newProxy": {
+    "message": "Novo proxy"
+  },
+  "forgetSelected": {
+    "message": "Excluir atual"
+  },
+  "forgetAll": {
+    "message": "Excluir todos"
+  },
+  "cancelForget": {
+    "message": "Cancelar"
   },
   "httpNotice": {
     "message": "HTTP não criptografa a conexão com o proxy. Use HTTPS se disponível."

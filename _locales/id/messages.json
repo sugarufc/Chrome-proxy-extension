@@ -18,7 +18,7 @@
     "message": "Ekstensi ini mengatur proxy Anda di Chrome. Ekstensi tidak menyediakan server, VPN, anonimitas, atau akses ke layanan terbatas. Patuhi hukum, ketentuan situs, dan aturan penyedia."
   },
   "storage": {
-    "message": "Login baru hanya berlaku selama sesi ini kecuali disimpan tanpa enkripsi di Chrome. Hapus data menghapus salinan ekstensi. Tutup Chrome sepenuhnya untuk mengosongkan cache login."
+    "message": "Saat terhubung, alamat dan informasi login disimpan tanpa enkripsi di perangkat ini. Sandi yang ditempel akan terlihat. Menghapus data akan menghapus salinan ekstensi. Tutup Chrome sepenuhnya untuk mengosongkan cache login."
   },
   "agree": {
     "message": "Saya mengerti"
@@ -140,8 +140,23 @@
   "editMasked": {
     "message": "Tampilkan sandi untuk mengedit atau tempel proxy baru."
   },
-  "remember": {
-    "message": "Simpan login tanpa enkripsi"
+  "saveNotice": {
+    "message": "Saat terhubung, informasi login disimpan tanpa enkripsi di perangkat ini."
+  },
+  "savedProxies": {
+    "message": "Proxy tersimpan"
+  },
+  "newProxy": {
+    "message": "Proxy baru"
+  },
+  "forgetSelected": {
+    "message": "Hapus yang ini"
+  },
+  "forgetAll": {
+    "message": "Hapus semua"
+  },
+  "cancelForget": {
+    "message": "Batal"
   },
   "httpNotice": {
     "message": "HTTP tidak mengenkripsi koneksi ke proxy. Gunakan HTTPS jika tersedia."

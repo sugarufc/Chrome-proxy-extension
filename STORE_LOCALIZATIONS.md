@@ -1,6 +1,6 @@
 # Chrome Web Store copy by locale
 
-Localized copy submitted for the [Proxy Switcher listing](STORE_LISTING.md) with version 4.3.2.
+Draft [Proxy Switcher listing](STORE_LISTING.md) for version 4.4.0. Not yet submitted.
 
 The three plain-text blocks in each section are the **title**, **short description** and **detailed description**, in that order. Only the last block goes in the dashboard. Do not copy headings or the [keyword research](STORE_LISTING.md#search-intent) into the listing.
 
@@ -46,10 +46,11 @@ Paste the address on one line
 Using the toolbar
 • Turn the proxy on or off from the toolbar or press Alt+Shift+P.
 • To change servers while connected, paste the new address and click “Switch”.
+• Pick a saved server from the dropdown. If the proxy is on, it switches immediately. If it’s off, it stays off.
 • Check the status as pages load. The extension sends no separate test requests.
 
 Login and privacy
-Only the configured proxy receives your login. By default, the extension keeps new credentials until your Chrome session ends. If you save them on this device, they are stored without encryption. The extension records no browsing history and uses no analytics.
+Pasted credentials are visible. Applying a proxy saves its address and login on this device without encryption. Only the configured server receives your login. Use “Forget saved data” to remove one or all profiles. No browsing history or analytics are collected.
 ```
 
 ## ru
@@ -81,10 +82,11 @@ Detailed description · Chrome Web Store
 Управление подключением
 • Включайте и выключайте прокси с панели инструментов или сочетанием клавиш Alt+Shift+P.
 • Чтобы сменить сервер при активном подключении, вставьте новый адрес и нажмите «Сменить».
+• Выберите сохранённый сервер из списка. Если прокси включён, сервер сменится сразу. Если выключен, выбор не включит его.
 • Статус обновляется при загрузке страниц, без дополнительных проверочных запросов.
 
 Что происходит с данными
-Расширение передаёт логин и пароль только указанному прокси. По умолчанию новые данные для входа хранятся до конца сеанса Chrome. Если выбрать сохранение на устройстве, они останутся в браузере в незашифрованном виде. Расширение не сохраняет историю посещений и не собирает аналитику.
+При вставке пароль виден. При включении адрес, логин и пароль автоматически сохраняются на устройстве без шифрования. Данные для входа передаются только выбранному прокси. Через «Удалить данные» можно удалить один профиль или все. Расширение не сохраняет историю посещений и не собирает аналитику.
 ```
 
 ## de
@@ -116,10 +118,11 @@ Adresse in einer Zeile einfügen
 Proxy wechseln
 • Schalten Sie die Verbindung über die Symbolleiste oder mit Alt+Shift+P ein und aus.
 • Um bei aktiver Verbindung den Server zu wechseln, fügen Sie die neue Adresse ein und klicken Sie auf „Wechseln“.
+• Wählen Sie einen gespeicherten Server aus der Liste. Bei aktiver Verbindung erfolgt der Wechsel sofort. Andernfalls bleibt der Proxy ausgeschaltet.
 • Der Status aktualisiert sich beim Laden von Webseiten, ohne zusätzliche Testanfragen.
 
 Datenschutz
-Nur der eingestellte Proxy erhält Ihre Anmeldedaten. Neue Anmeldedaten bleiben standardmäßig nur bis zum Ende der aktuellen Browsersitzung gespeichert. Wenn Sie sie dauerhaft auf diesem Gerät speichern, legt Chrome sie unverschlüsselt ab. Die Erweiterung speichert keinen Browserverlauf und verwendet keine Analysedienste.
+Eingefügte Passwörter sind sichtbar. Beim Verbinden werden Adresse und Zugangsdaten automatisch unverschlüsselt auf diesem Gerät gespeichert. Nur der eingestellte Proxy erhält Ihre Anmeldedaten. Unter „Daten löschen“ können Sie ein oder alle Profile entfernen. Die Erweiterung speichert keinen Browserverlauf und verwendet keine Analysedienste.
 ```
 
 ## es
@@ -151,10 +154,11 @@ Pega la dirección en una sola línea
 Cambia de servidor sin salir del navegador
 • Usa el interruptor de la barra de herramientas o pulsa Alt+Shift+P para activar o desactivar el proxy.
 • Con la conexión activa, pega la nueva dirección y haz clic en «Cambiar».
+• Elige un servidor guardado en la lista. Si el proxy está activo, el cambio es inmediato. Si está desactivado, seguirá así.
 • El estado se actualiza al cargar páginas, sin enviar solicitudes de prueba.
 
 Privacidad
-Solo el proxy configurado recibe tus credenciales. Por defecto, los nuevos datos de acceso se conservan hasta que termina la sesión de Chrome. Si decides guardarlos en el dispositivo, se almacenan sin cifrar. La extensión no guarda tu historial de navegación ni usa herramientas de análisis.
+La contraseña pegada es visible. Al conectar, la dirección y los datos de acceso se guardan automáticamente sin cifrar en este dispositivo. Solo el servidor configurado recibe tus credenciales. En «Borrar datos» puedes eliminar uno o todos los perfiles. La extensión no guarda tu historial de navegación ni usa herramientas de análisis.
 ```
 
 ## fr
@@ -186,10 +190,11 @@ Collez l’adresse sur une seule ligne
 Changer de proxy
 • Activez ou désactivez le proxy depuis la barre d’outils ou avec le raccourci Alt+Shift+P.
 • Si la connexion est active, collez la nouvelle adresse et cliquez sur « Changer ».
+• Choisissez un serveur enregistré dans la liste. Si le proxy est actif, le changement est immédiat. Sinon, il reste désactivé.
 • L’état de la connexion s’actualise au chargement des pages, sans requête de test supplémentaire.
 
 Confidentialité
-Seul le proxy configuré reçoit vos identifiants. Par défaut, les nouveaux identifiants sont conservés jusqu’à la fin de la session Chrome. Si vous choisissez de les enregistrer sur cet appareil, ils sont stockés sans chiffrement. L’extension ne conserve aucun historique de navigation et n’utilise aucun outil d’analyse.
+Le mot de passe collé est visible. À la connexion, l’adresse et les identifiants sont automatiquement enregistrés en clair sur cet appareil. Seul le serveur configuré reçoit vos identifiants. « Effacer les données » permet de supprimer un profil ou tous les profils. L’extension ne conserve aucun historique de navigation et n’utilise aucun outil d’analyse.
 ```
 
 ## pt_BR
@@ -221,10 +226,11 @@ Cole o endereço em uma única linha
 Como trocar de servidor
 • Ative ou desative o proxy pela barra de ferramentas ou com o atalho Alt+Shift+P.
 • Com a conexão ativa, cole o novo endereço e clique em “Trocar”.
+• Escolha um servidor salvo na lista. Se o proxy estiver ativo, a troca será imediata. Se estiver desativado, continuará assim.
 • O status é atualizado conforme as páginas carregam, sem solicitações extras de teste.
 
 Privacidade
-Só o proxy configurado recebe seus dados de acesso. Por padrão, os novos dados ficam disponíveis até o fim da sessão do Chrome. Se você optar por salvá-los neste dispositivo, eles serão armazenados sem criptografia. A extensão não salva seu histórico de navegação nem usa ferramentas de análise.
+A senha colada fica visível. Ao conectar, o endereço e os dados de acesso são salvos automaticamente neste dispositivo sem criptografia. Só o servidor configurado recebe seus dados de acesso. Em “Excluir dados”, remova um perfil ou todos. A extensão não salva seu histórico de navegação nem usa ferramentas de análise.
 ```
 
 ## tr
@@ -256,10 +262,11 @@ Adresi tek satırda yapıştırın
 Sunucu değiştirme
 • Araç çubuğundaki anahtarla veya Alt+Shift+P kısayoluyla proxy’yi açıp kapatın.
 • Bağlantı açıkken sunucuyu değiştirmek için yeni adresi yapıştırıp “Değiştir” düğmesine tıklayın.
+• Listeden kayıtlı bir sunucu seçin. Proxy açıksa sunucu hemen değişir. Kapalıysa seçim bağlantıyı açmaz.
 • Bağlantı durumu sayfalar yüklendikçe güncellenir. Ek test isteği gönderilmez.
 
 Gizlilik
-Oturum açma bilgileriniz yalnızca belirttiğiniz proxy sunucusuna iletilir. Yeni bilgiler varsayılan olarak Chrome oturumu sona erene kadar tutulur. Bu cihaza kaydetmeyi seçerseniz bilgiler şifrelenmeden saklanır. Uzantı tarama geçmişinizi kaydetmez ve analiz araçları kullanmaz.
+Yapıştırılan şifre görünür. Bağlandığınızda adres ve giriş bilgileri bu cihaza şifrelenmeden otomatik olarak kaydedilir. Giriş bilgileri yalnızca seçilen sunucuya gönderilir. “Verileri sil” ile bir profili veya tüm profilleri silebilirsiniz. Uzantı tarama geçmişinizi kaydetmez ve analiz araçları kullanmaz.
 ```
 
 ## id
@@ -291,10 +298,11 @@ Tempel alamat dalam satu baris
 Cara mengganti proxy
 • Aktifkan atau nonaktifkan proxy dari bilah alat atau dengan pintasan Alt+Shift+P.
 • Saat koneksi aktif, tempel alamat baru dan klik “Ganti” untuk beralih server.
+• Pilih server tersimpan dari daftar. Jika proxy aktif, koneksi langsung beralih. Jika nonaktif, proxy tetap nonaktif.
 • Status diperbarui saat halaman dimuat, tanpa mengirim permintaan uji tambahan.
 
 Privasi
-Hanya server yang Anda tentukan yang menerima informasi login. Secara default, informasi login baru disimpan hingga sesi Chrome berakhir. Jika Anda memilih untuk menyimpannya di perangkat ini, data disimpan tanpa enkripsi. Ekstensi ini tidak menyimpan histori penjelajahan atau menggunakan alat analisis.
+Sandi yang ditempel akan terlihat. Saat terhubung, alamat dan informasi login otomatis disimpan tanpa enkripsi di perangkat ini. Hanya server yang dipilih yang menerima informasi login. Gunakan “Hapus data tersimpan” untuk menghapus satu atau semua profil. Ekstensi ini tidak menyimpan histori penjelajahan atau menggunakan alat analisis.
 ```
 
 ## vi
@@ -326,10 +334,11 @@ Dán địa chỉ trên một dòng
 Chuyển đổi proxy
 • Bật hoặc tắt proxy trên thanh công cụ hoặc dùng phím tắt Alt+Shift+P.
 • Để đổi máy chủ khi đang kết nối, hãy dán địa chỉ mới rồi nhấp vào “Đổi”.
+• Chọn máy chủ đã lưu trong danh sách. Nếu proxy đang bật, máy chủ sẽ đổi ngay. Nếu đang tắt, proxy vẫn tắt.
 • Trạng thái được cập nhật khi tải trang. Tiện ích không gửi thêm yêu cầu kiểm tra.
 
 Quyền riêng tư
-Chỉ máy chủ bạn đã chọn mới nhận được thông tin đăng nhập. Theo mặc định, thông tin đăng nhập mới chỉ được giữ đến hết phiên Chrome. Nếu bạn chọn lưu trên thiết bị này, thông tin sẽ được lưu mà không mã hóa. Tiện ích không lưu lịch sử duyệt web và không dùng công cụ phân tích.
+Mật khẩu sẽ hiển thị khi dán. Khi kết nối, địa chỉ và thông tin đăng nhập được tự động lưu trên thiết bị này mà không mã hóa. Chỉ máy chủ đã chọn mới nhận được thông tin đăng nhập. Chọn “Xóa dữ liệu đã lưu” để xóa một hoặc tất cả hồ sơ. Tiện ích không lưu lịch sử duyệt web và không dùng công cụ phân tích.
 ```
 
 ## ja
@@ -361,10 +370,11 @@ Chrome だけで HTTP・HTTPS プロキシを使いたいときに、システ�
 プロキシの切り替え
 • ツールバーのスイッチまたは Alt+Shift+P でオンとオフを切り替えます。
 • 接続中にサーバーを変更するには、新しいアドレスを貼り付けて「切り替え」をクリックします。
+• リストから保存済みのサーバーを選べます。接続中はすぐに切り替わり、オフの場合は選択してもオフのままです。
 • ページの読み込みに応じて接続状態を更新します。確認用の通信は行いません。
 
 プライバシー
-ログイン情報の送信先は指定したプロキシだけです。初期設定では、新しく入力したログイン情報は Chrome のセッション終了時に破棄されます。端末への保存を選ぶと、暗号化されずに保存されます。拡張機能は閲覧履歴を保存せず、アクセス解析も行いません。
+貼り付けたパスワードは画面に表示されます。接続時にアドレスとログイン情報が暗号化されずにこの端末に自動保存されます。ログイン情報の送信先は指定したサーバーだけです。「保存データを削除」で現在の設定またはすべての設定を削除できます。閲覧履歴の保存やアクセス解析は行いません。
 ```
 
 ## ko
@@ -396,10 +406,11 @@ Detailed description · Chrome Web Store
 서버 전환
 • 툴바의 스위치나 Alt+Shift+P 단축키로 프록시를 켜고 끌 수 있습니다.
 • 연결 중에 서버를 바꾸려면 새 주소를 붙여넣고 ‘전환’을 클릭하세요.
+• 목록에서 저장된 서버를 선택하세요. 연결 중에는 즉시 전환되며, 꺼진 상태에서는 서버를 선택해도 연결되지 않습니다.
 • 페이지를 불러올 때 연결 상태가 업데이트됩니다. 별도의 테스트 요청은 보내지 않습니다.
 
 개인정보 보호
-로그인 정보는 지정한 프록시로만 전송됩니다. 기본적으로 새 로그인 정보는 Chrome 세션이 끝날 때까지만 유지됩니다. 이 기기에 저장하기로 선택하면 암호화되지 않은 상태로 저장됩니다. 확장 프로그램은 방문 기록을 저장하지 않으며 분석 도구도 사용하지 않습니다.
+붙여넣은 비밀번호는 화면에 표시됩니다. 연결하면 주소와 로그인 정보가 암호화되지 않은 상태로 이 기기에 자동 저장됩니다. 로그인 정보는 지정한 서버로만 전송됩니다. ‘저장된 데이터 삭제’에서 현재 프로필 또는 모든 프로필을 삭제할 수 있습니다. 확장 프로그램은 방문 기록을 저장하지 않으며 분석 도구도 사용하지 않습니다.
 ```
 
 ## zh_CN
@@ -431,8 +442,9 @@ Detailed description · Chrome Web Store
 切换服务器
 • 使用工具栏中的开关或快捷键 Alt+Shift+P 开启或关闭代理。
 • 连接期间如需更换服务器，粘贴新地址并点击“切换”即可。
+• 从下拉列表选择已保存的服务器。代理开启时会立即切换；关闭时只更改选择，不会自动连接。
 • 连接状态会随网页加载而更新，扩展程序不会额外发送测试请求。
 
 隐私与登录信息
-登录信息只会发送给你指定的代理服务器。默认情况下，新输入的登录信息仅保留到本次 Chrome 会话结束。如果选择保存在此设备上，登录信息将以明文存储。扩展程序不会保存浏览记录，也不使用分析工具。
+粘贴的密码会直接显示。连接时，地址和登录信息会自动以明文保存在此设备上。登录信息只会发送给指定的服务器。点击“删除已保存的数据”可删除当前配置或全部配置。扩展程序不会保存浏览记录，也不使用分析工具。
 ```

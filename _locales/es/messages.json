@@ -18,7 +18,7 @@
     "message": "Esta extensión configura tu proxy en Chrome. No ofrece servidores, VPN, anonimato ni acceso a servicios restringidos. Respeta las leyes y las normas de los sitios y del proveedor."
   },
   "storage": {
-    "message": "Los datos de acceso nuevos duran una sesión salvo que los guardes sin cifrar en Chrome. Al borrarlos se elimina la copia de la extensión. Cierra Chrome por completo para vaciar la caché."
+    "message": "Al conectarte, la dirección y los datos de acceso se guardan sin cifrar en este dispositivo. La contraseña pegada es visible. Borrar datos elimina la copia de la extensión. Cierra Chrome por completo para vaciar la caché."
   },
   "agree": {
     "message": "Entendido"
@@ -140,8 +140,23 @@
   "editMasked": {
     "message": "Muestra la contraseña para editarla o pega otro proxy."
   },
-  "remember": {
-    "message": "Guardar los datos de acceso sin cifrar"
+  "saveNotice": {
+    "message": "Al conectar, los datos de acceso se guardarán sin cifrar en este dispositivo."
+  },
+  "savedProxies": {
+    "message": "Proxies guardados"
+  },
+  "newProxy": {
+    "message": "Nuevo proxy"
+  },
+  "forgetSelected": {
+    "message": "Borrar el actual"
+  },
+  "forgetAll": {
+    "message": "Borrar todos"
+  },
+  "cancelForget": {
+    "message": "Cancelar"
   },
   "httpNotice": {
     "message": "HTTP no cifra la conexión al proxy. Usa HTTPS si está disponible."

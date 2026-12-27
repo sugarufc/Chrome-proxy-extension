@@ -214,6 +214,10 @@ class FakeElement {
     this.focused = true;
   }
 
+  replaceChildren(...options) {
+    this.options = options;
+  }
+
   addEventListener(type, listener) {
     (this.listeners[type] = this.listeners[type] || []).push(listener);
   }
@@ -247,7 +251,13 @@ function loadPopup(options = {}) {
       this.text = value;
     },
   };
-  loadScripts(["shared.js", "popup.js"], background.chrome, { document, navigator: { clipboard } });
+  class Option {
+    constructor(text, value) {
+      this.text = text;
+      this.value = value;
+    }
+  }
+  loadScripts(["shared.js", "popup.js"], background.chrome, { document, navigator: { clipboard }, Option });
   return { ...background, document, clipboard, $: (id) => document.getElementById(id) };
 }
 

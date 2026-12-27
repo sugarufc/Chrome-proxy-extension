@@ -14,7 +14,6 @@ test("connect parses the pasted proxy, applies it and remembers it", async () =>
   const response = await send({
     command: "connect",
     input: "http://user:secret@proxy.example.com:8080",
-    remember: true,
   });
 
   assert.equal(response.ok, true);
@@ -149,7 +148,7 @@ test("status shows the saved proxy string, shortcut, and stored error while off"
 
   assert.deepEqual(plain(status), {
     accepted: true,
-    remember: true,
+    profiles: ["http://proxy.example.com:8080"],
     health: "off",
     active: false,
     label: "http://proxy.example.com:8080",
@@ -642,7 +641,7 @@ test("a failed disconnect write or final clear leaves the route and the saved st
   }
 });
 
-test("a failed session-backed switch restores the old server and removes the provisional login", async () => {
+test("a failed profile write restores the old server and leaves no provisional login", async () => {
   const { chrome, send } = loadBackground({ local: { active: true, proxy, health: "ok", disclaimerAccepted: true } });
   const write = chrome.storage.local.set;
   chrome.storage.local.set = async (values) => {
@@ -653,13 +652,20 @@ test("a failed session-backed switch restores the old server and removes the pro
   assert.equal(failed.ok, false);
   assert.equal(failed.status.label, "http://proxy.example.com:8080");
   assert.equal(failed.status.active, true);
+  assert.deepEqual(plain(failed.status.profiles), ["http://proxy.example.com:8080"]);
+  assert.doesNotMatch(JSON.stringify(chrome.storage.local.data), /demo:test|other\.test/);
   assert.deepEqual(chrome.storage.session.data, {});
 });
 
-test("a lost session login requires new input but does not restore direct access", async () => {
-  const { chrome, auth, send, fire } = loadBackground({ local: { disclaimerAccepted: true }, incognitoAllowed: false });
-  await send({ command: "connect", input: "user:demo@proxy.example.com:8080" });
-  assert.ok((await auth(challenge("first"))).authCredentials);
+test("an expired 4.3 session login requires new input but does not restore direct access", async () => {
+  const { chrome, auth, send, fire } = loadBackground({
+    local: {
+      disclaimerAccepted: true,
+      active: true,
+      proxy: { scheme: "http", host: proxy.host, port: proxy.port, sessionKey: "login:old" },
+    },
+    incognitoAllowed: false,
+  });
   assert.doesNotMatch(JSON.stringify(chrome.storage.local.data), /user|demo/);
   await chrome.storage.session.clear();
   await fire("runtime.onStartup");
@@ -686,14 +692,54 @@ test("Forget removes all credentials but only a new browser session expires the 
   assert.equal((await connect()).ok, true);
 });
 
-test("changing storage for a stale popup cannot persist a different account", async () => {
-  const { send, chrome } = loadBackground({ local: { disclaimerAccepted: true } });
-  await send({ command: "connect", input: "demo:test@other.test:8080" });
+test("profiles persist once per endpoint, reuse the 4.x proxy and switch while off without applying settings", async () => {
+  const { send, chrome } = loadBackground({ local: { disclaimerAccepted: true, proxy } });
+  const first = "http://proxy.example.com:8080";
+  const second = "https://other.test:443";
+  const added = await send({ command: "connect", input: "https://demo:test@other.test:443" });
+  assert.deepEqual(plain(added.status.profiles), [second, first]);
+  assert.deepEqual(plain(chrome.storage.local.data.otherProxies), [proxy]);
+  const updated = await send({ command: "connect", input: "https://demo:changed@OTHER.test:443" });
+  assert.deepEqual(plain(updated.status.profiles), [second, first]);
+  assert.doesNotMatch(JSON.stringify(chrome.storage.local.data), /"password":"test"/);
+  await send({ command: "disconnect" });
+  const restarted = loadBackground({ local: chrome.storage.local.data });
+  const selected = await restarted.send({ command: "selectProxy", id: first });
+  assert.equal(selected.status.active, false);
+  assert.equal(selected.status.input, "http://user:secret@proxy.example.com:8080");
+  assert.deepEqual(restarted.chrome.calls, []);
+  await restarted.chrome.commands.onCommand.listeners[0].listener("toggle-proxy");
+  assert.equal((await restarted.auth(challenge("first"))).authCredentials.password, proxy.password);
+  const switched = await restarted.send({ command: "selectProxy", id: second });
+  assert.equal(switched.status.active, true);
+  assert.equal(switched.status.label, second);
+  assert.equal((await restarted.auth(challenge("inactive"))).authCredentials, undefined);
   assert.equal(
-    (await send({ command: "setRemember", input: "http://user:demo@proxy.example.com:8080", remember: true })).ok,
-    false,
+    (await restarted.auth({ ...challenge("second"), challenger: { host: "other.test", port: 443 } })).authCredentials
+      .password,
+    "changed",
   );
-  assert.equal(chrome.storage.local.data.proxy.username, undefined);
+});
+
+test("deleting the selected proxy cancels recovery and cannot delete a different selection", async () => {
+  const { send, chrome, auth } = loadBackground({
+    local: { disclaimerAccepted: true, active: true, proxy, health: "ok" },
+  });
+  const { status } = await send({ command: "connect", input: "demo:test@other.test:8080" });
+  const [current, previous] = status.profiles;
+  assert.equal((await send({ command: "forgetSelected", id: previous })).ok, false);
+  assert.equal((await send({ command: "selectProxy", id: "http://unknown.test:123" })).ok, false);
+  assert.equal(chrome.storage.local.data.active, true);
+  await auth({ ...challenge("other"), challenger: { host: "other.test", port: 8080 } });
+  const removed = await send({ command: "forgetSelected", id: current });
+  assert.equal(removed.status.active, false);
+  assert.deepEqual(plain(removed.status.profiles), [previous]);
+  assert.deepEqual(plain(chrome.storage.local.data.proxy), proxy);
+  assert.doesNotMatch(JSON.stringify(chrome.storage.local.data), /demo|other\.test/);
+  assert.deepEqual(chrome.storage.session.data, {});
+  const last = await send({ command: "forgetSelected", id: previous });
+  assert.deepEqual(plain(last.status.profiles), []);
+  assert.equal(chrome.storage.local.data.proxy, undefined);
 });
 
 test("IPv6 challenge matches the same literal with or without URL brackets", async () => {
@@ -729,7 +775,7 @@ test("switch rollback is bounded and ignores incognito requests outside the rout
   assert.equal(chrome.storage.local.data.proxy.host, "other.test");
 });
 
-test("a rejected login during a switch restores the verified session login", async () => {
+test("a rejected login during a switch restores the verified saved login", async () => {
   const { chrome, send, auth } = loadBackground({ local: { disclaimerAccepted: true } });
   await send({ command: "connect", input: "demo:original@proxy.example.com:8080" });
   chrome.webRequest.onBeforeRequest.listeners[0].listener({ requestId: "old" });
@@ -738,8 +784,8 @@ test("a rejected login during a switch restores the verified session login", asy
   for (let n = 0; n < 3; n++) await auth(challenge("fail", 9090));
   const { status } = await send({ command: "getStatus", opened: true });
   assert.equal(status.label, "http://proxy.example.com:8080");
-  assert.equal(status.remember, false);
-  assert.equal(chrome.storage.local.data.proxy.password, undefined);
+  assert.deepEqual(plain(status.profiles), ["http://proxy.example.com:8080", "http://proxy.example.com:9090"]);
+  assert.equal(chrome.storage.local.data.proxy.password, "original");
   assert.equal((await auth(challenge("restored"))).authCredentials.password, "original");
   assert.match(status.error, /restored/);
   chrome.webRequest.onBeforeRequest.listeners[0].listener({ requestId: "new" });

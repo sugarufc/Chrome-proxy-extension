@@ -14,18 +14,21 @@ The extension applies proxy settings locally inside Chrome. It does not provide 
 
 ## What the extension does
 
-- Accepts a single proxy in the popup: `scheme://user:pass@host:port`, `user:pass@host:port`, `host:port`, or `host:port:user:pass`
+- Accepts one proxy per paste: `scheme://user:pass@host:port`, `user:pass@host:port`, `host:port`, or `host:port:user:pass`
 - Turns the proxy on and off with a single toggle (or the `Alt+Shift+P` keyboard shortcut) and switches to a new proxy in one click while active
-- Restores an enabled route after Chrome restarts. Authenticated proxies need a saved login or fresh credentials.
+- Restores the enabled proxy and its saved login after Chrome restarts. If it was off, it stays off.
 - Always connects to local addresses (`localhost`, `127.0.0.1`, `<local>`) directly, without the proxy
 - Keeps Incognito tabs working when **Allow in Incognito** is off for authenticated proxies (`regular_only` scope)
 - Answers authentication challenges only for the configured proxy. Repeated rejection stops automatic retries without intentionally switching to a direct connection.
-- Keeps new logins in memory by default. **Save login on this device (unencrypted)** opts into persistence. **Forget saved data** removes the saved proxy and login.
+- Automatically saves each applied proxy and login on this device without encryption. Do not use a shared Chrome profile.
 
 ## Input and switching
 
 - Use HTTP or HTTPS. SOCKS is not supported. For ambiguous credentials use an explicit URL and percent-encode reserved characters in the username and password, e.g. `http://user%40example.org:p%40ss%3Aword@proxy.example:8080`. Use `%25` for a literal percent sign. Use this format for email usernames and numeric passwords. URL credentials must escape `@`, `/`, `?`, `#` and backslash. Ambiguous forms are rejected, not guessed. Use square brackets around IPv6 addresses. A token without a password uses `token:@host:port`.
-- The eye reveals the value for editing. Paste a replacement directly over the masked value. The copy button copies only the active host. Clearing the draft does not disconnect the proxy.
+- Paste a line and turn on the switch. When already connected, paste over the existing line and click **Switch** or press Enter. Pasting alone never saves or applies changes. Chrome accepting the configuration saves it, even if a later request fails.
+- Each protocol, host and port combination is one profile. Reconnecting updates the login instead of duplicating the profile. The selector shows the host alone unless two addresses share it. Selecting a saved proxy switches an active route immediately. When off, selection changes the next proxy without connecting.
+- Clear the field or choose **New proxy** to start a draft. Neither clearing the field nor turning off the switch deletes anything. The copy button copies only the active host.
+- **Forget saved data** asks for confirmation for a single profile. With multiple profiles, choose **Delete current** or **Delete all**. Either action switches off the proxy. Remaining profiles are not connected automatically.
 - **Configured** means Chrome applied the settings. **On** follows a non-cached, non-local top-level HTTP(S) navigation with a 2xx or 3xx response. It is not a test of your public IP. Two explicit proxy connection or certificate failures show **Problem**; a later successful navigation clears the warning. A tunnel or website error alone does not trigger it. The toolbar switch shows whether the route is enabled.
 - During the first 25 seconds after switching, before a qualifying network response, an explicit proxy failure or repeated login rejection can restore the last working proxy. The temporary fallback exists only in worker memory. Reload the failed page. No probe requests are sent.
 - Chrome may reuse cached proxy credentials. Fully quit and reopen Chrome before changing accounts on the same server, including after **Forget saved data**. An extension reload does not clear Chrome's login cache. Known conflicts are blocked, but credentials cached before installation may be undetectable. Correct a first failed login immediately when all attempts are known to have been rejected.
@@ -62,8 +65,8 @@ These permissions are not used to collect browsing history or transmit user data
 - No third-party sharing
 - No remote code
 - The extension supplies credentials only to the configured proxy
-- New usernames and passwords stay in `chrome.storage.session` unless you opt into persistent storage
-- The user can delete the saved proxy and password with **Forget saved data**
+- Applied addresses and credentials are stored in `chrome.storage.local` until replaced or deleted
+- The user can remove one or all saved profiles with **Forget saved data**
 
 See [PRIVACY.md](PRIVACY.md).
 
@@ -79,10 +82,9 @@ The user confirms that they:
 
 ## Security model
 
-- The endpoint stays in `chrome.storage.local`. New credentials expire when Chrome quits or the extension is reloaded, disabled or updated. If the route is still on, re-enter the login or turn it off.
-- Enabling **Save login on this device** saves the login without encryption in `chrome.storage.local` for automatic restart. Previously saved logins remain saved. For the current login, changing the checkbox moves it immediately, even when off. For a new draft it takes effect when you connect.
+- Since 4.4.0, switching on saves the address and credentials without encryption. Existing saved 4.x proxies become the first profile. Session-only credentials from 4.3.1–4.3.2 expire on upgrade, so re-enter those once. If that route was on, it stays configured until you replace or disable it.
 - An HTTP proxy connection is not encrypted. Prefer an HTTPS proxy if your provider supports it.
-- The popup masks the password or a token used without a password.
+- Pasted credentials are visible during entry and connection. Reopening the popup or selecting a saved profile masks the password or standalone token. Use the eye to reveal or hide it.
 - Do not use the extension on shared or untrusted Chrome profiles where other people can open the popup
 - The extension checks Chrome's proxy settings, the challenge type, host and port before supplying credentials. It does not answer website login prompts.
 - Salted login fingerprints stay in session memory. **Forget saved data** removes them. A local hash of each authentication endpoint survives extension reloads to prevent cached-login conflicts until the next browser startup.

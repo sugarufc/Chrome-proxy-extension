@@ -18,7 +18,7 @@
     "message": "Die Erweiterung richtet Ihren Proxy in Chrome ein. Sie bietet keine Server, kein VPN, keine Anonymität und keinen Zugang zu gesperrten Diensten. Beachten Sie Gesetze und die Regeln von Websites und Anbietern."
   },
   "storage": {
-    "message": "Neue Anmeldedaten gelten für diese Sitzung, außer Sie speichern sie unverschlüsselt in Chrome. Löschen entfernt die Kopie der Erweiterung. Beenden Sie Chrome vollständig, um den Anmeldecache zu leeren."
+    "message": "Beim Verbinden werden Adresse und Anmeldedaten unverschlüsselt auf diesem Gerät gespeichert. Eingefügte Passwörter sind sichtbar. Löschen entfernt die Kopie der Erweiterung. Beenden Sie Chrome vollständig, um den Anmeldecache zu leeren."
   },
   "agree": {
     "message": "Verstanden"
@@ -140,8 +140,23 @@
   "editMasked": {
     "message": "Passwort zum Bearbeiten anzeigen oder neuen Proxy einfügen."
   },
-  "remember": {
-    "message": "Zugangsdaten unverschlüsselt speichern"
+  "saveNotice": {
+    "message": "Beim Verbinden werden die Zugangsdaten unverschlüsselt auf diesem Gerät gespeichert."
+  },
+  "savedProxies": {
+    "message": "Gespeicherte Proxys"
+  },
+  "newProxy": {
+    "message": "Neuer Proxy"
+  },
+  "forgetSelected": {
+    "message": "Diesen löschen"
+  },
+  "forgetAll": {
+    "message": "Alle löschen"
+  },
+  "cancelForget": {
+    "message": "Abbrechen"
   },
   "httpNotice": {
     "message": "HTTP verschlüsselt die Verbindung zum Proxy nicht. Verwenden Sie wenn möglich HTTPS."

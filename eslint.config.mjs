@@ -40,7 +40,13 @@ export default [
   {
     files: ["popup.js"],
     languageOptions: {
-      globals: { ...extensionGlobals, document: "readonly", navigator: "readonly", ProxyShared: "readonly" },
+      globals: {
+        ...extensionGlobals,
+        document: "readonly",
+        navigator: "readonly",
+        Option: "readonly",
+        ProxyShared: "readonly",
+      },
     },
   },
   {

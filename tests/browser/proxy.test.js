@@ -44,17 +44,17 @@ test("built ZIP: routing, recovery and browser lifetime", { timeout: 90000 }, as
     await popup.goto(new URL("popup.html", worker.url()).href);
     page = await context.newPage();
   }
-  async function send(command, input, remember = false) {
+  async function send(command, input) {
     return popup.evaluate(
       async (msg) => {
         const { ok, status } = await globalThis.chrome.runtime.sendMessage(msg);
-        return { ok, active: status?.active, label: status?.label, health: status?.health, remember: status?.remember };
+        return { ok, active: status?.active, label: status?.label, health: status?.health, profiles: status?.profiles };
       },
-      { command, input, remember },
+      { command, input },
     );
   }
-  async function connect(input, remember) {
-    const status = await send("connect", input, remember);
+  async function connect(input) {
+    const status = await send("connect", input);
     assert.ok(status.ok && status.active);
   }
   async function visit(url) {
@@ -109,30 +109,40 @@ test("built ZIP: routing, recovery and browser lifetime", { timeout: 90000 }, as
   assert.equal((await send("getStatus")).active, true);
   await page.goto(lab.http + "/blocked", { timeout: 2000 }).catch(() => {});
   assert.equal(lab.counters.direct, before);
-  await popup.locator("#proxyInput").fill(auth.input);
+  await popup.locator("#proxyInput").evaluate((field, input) => {
+    const clipboardData = new globalThis.DataTransfer();
+    clipboardData.setData("text/plain", input);
+    field.dispatchEvent(new globalThis.ClipboardEvent("paste", { clipboardData, cancelable: true }));
+  }, auth.input);
+  assert.ok((await popup.inputValue("#proxyInput")) === auth.input);
+  assert.equal(await popup.locator("#rememberLogin").count(), 0);
   await popup.locator("#proxyInput").press("Enter");
   await expectHealth("pending");
-  await popup.waitForFunction(() => globalThis.document.querySelector("#proxyInput").value.includes("••••••"));
+  await popup.waitForFunction(() => !globalThis.document.querySelector("#proxyToggle").disabled);
+  assert.ok((await popup.inputValue("#proxyInput")) === auth.input);
   assert.equal(await visit(lab.http), "proxied");
   await expectHealth("ok");
   assert.equal((await send("connect", auth.wrong)).ok, false);
   assert.ok(
     await popup.evaluate(async () => {
       const { proxy } = await globalThis.chrome.storage.local.get("proxy");
-      return Boolean(proxy.sessionKey && !proxy.username && !proxy.password);
+      return Boolean(!proxy.sessionKey && proxy.username && proxy.password);
     }),
   );
-  for (const persist of [true, false]) {
-    await popup.locator("#rememberLogin").setChecked(persist);
-    await popup.waitForFunction(async (wanted) => {
-      const { proxy, health } = await globalThis.chrome.storage.local.get(["proxy", "health"]);
-      return (
-        health === "ok" &&
-        Boolean(proxy.password) === wanted &&
-        !globalThis.document.querySelector("#rememberLogin").disabled
-      );
-    }, persist);
-  }
+  await popup.reload();
+  await popup.waitForFunction(() => globalThis.document.querySelector("#proxyInput").value.includes("••••••"));
+  assert.equal(await popup.isVisible("#profileSelect"), false);
+  await popup.fill("#proxyInput", open.input);
+  await popup.click("#switchButton");
+  await popup.waitForSelector("#profileSelect");
+  assert.equal(await popup.inputValue("#profileSelect"), open.address);
+  await popup.selectOption("#profileSelect", auth.address);
+  await popup.waitForFunction(
+    (label) => globalThis.document.querySelector("#statusText").textContent.includes(label),
+    auth.address,
+  );
+  assert.equal((await send("getStatus")).label, auth.address);
+  assert.equal(await visit(lab.http), "proxied");
 
   const ipv6 = await lab.proxy({ auth: true, ipv6: true });
   for (const target of [ipv6, secure, open]) {
@@ -201,15 +211,15 @@ test("built ZIP: routing, recovery and browser lifetime", { timeout: 90000 }, as
   await connect(auth.input);
   assert.equal(await visit(lab.http), "proxied");
   await launch();
-  await expectHealth("blocked");
-  assert.equal((await send("getStatus")).active, true);
-  await connect(auth.input, true);
-  assert.equal(await visit(lab.http), "proxied");
-  await launch();
-  assert.equal((await send("getStatus")).remember, true);
+  const restored = await send("getStatus");
+  assert.ok(restored.active && restored.profiles.includes(secure.address));
+  assert.equal(restored.profiles.filter((id) => id === auth.address).length, 1);
   assert.equal(await visit(lab.http), "proxied");
   await expectHealth("ok");
-  assert.equal((await send("forget")).active, false);
+  await popup.click("#forgetButton");
+  await popup.click("#forgetAll");
+  await popup.waitForFunction(() => !globalThis.document.querySelector("#proxyToggle").checked);
+  assert.deepEqual((await send("getStatus")).profiles, []);
   assert.equal((await send("connect", auth.address)).ok, false);
 
   const popupUrl = popup.url();
@@ -234,5 +244,11 @@ test("built ZIP: routing, recovery and browser lifetime", { timeout: 90000 }, as
   await expectHealth("off");
   assert.equal((await send("getStatus")).active, false);
   assert.equal(await visit(lab.https), "direct");
+  await launch();
+  await popup.waitForSelector("#proxyInput");
+  assert.equal((await send("getStatus")).active, false);
+  await popup.click("#switchLabel");
+  await expectHealth("pending");
+  assert.equal(await visit(lab.http), "proxied");
   assert.deepEqual(errors, []);
 });
